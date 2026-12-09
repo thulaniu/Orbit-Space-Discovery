@@ -6,6 +6,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { FavoritesState, Favorite } from '../../types';
 
+export type { FavoritesState };
+
 const initialState: FavoritesState = {
   items: [],
   isLoading: false,
@@ -31,8 +33,8 @@ const favoritesSlice = createSlice({
       if (!existing) {
         const favorite: Favorite = {
           ...action.payload.favorite,
-          note: action.payload.note,
-          photoUrls: action.payload.photoUrls || [],
+          note: action.payload.note ?? action.payload.favorite.note,
+          photoUrls: action.payload.photoUrls ?? action.payload.favorite.photoUrls ?? [],
           savedAt: new Date().toISOString(),
         };
         state.items.push(favorite);

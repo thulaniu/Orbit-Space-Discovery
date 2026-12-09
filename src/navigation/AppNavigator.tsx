@@ -12,6 +12,7 @@ import { ExploreScreen } from '../features/explore/screens/ExploreScreen';
 import { FavoritesScreen } from '../features/favorites/screens/FavoritesScreen';
 import { ChatScreen } from '../features/chat/screens/ChatScreen';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
+import { DetailsScreen } from '../features/discovery/screens/DetailsScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -24,7 +25,13 @@ const HomeStack = () => {
       }}
     >
       <Stack.Screen name="HomeScreen" component={HomeScreen} />
-      {/* Future: DetailScreen for item details */}
+      <Stack.Screen
+        name="DetailsScreen"
+        component={DetailsScreen}
+        options={() => ({
+          presentation: 'modal',
+        })}
+      />
     </Stack.Navigator>
   );
 };
@@ -37,7 +44,13 @@ const ExploreStack = () => {
       }}
     >
       <Stack.Screen name="ExploreScreen" component={ExploreScreen} />
-      {/* Future: DetailScreen, SearchScreen */}
+      <Stack.Screen
+        name="DetailsScreen"
+        component={DetailsScreen}
+        options={() => ({
+          presentation: 'modal',
+        })}
+      />
     </Stack.Navigator>
   );
 };
@@ -50,7 +63,13 @@ const FavoritesStack = () => {
       }}
     >
       <Stack.Screen name="FavoritesScreen" component={FavoritesScreen} />
-      {/* Future: DetailScreen, EditNoteScreen, PhotoGalleryScreen (twist) */}
+      <Stack.Screen
+        name="DetailsScreen"
+        component={DetailsScreen}
+        options={() => ({
+          presentation: 'modal',
+        })}
+      />
     </Stack.Navigator>
   );
 };
