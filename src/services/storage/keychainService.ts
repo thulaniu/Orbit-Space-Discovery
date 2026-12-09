@@ -1,8 +1,9 @@
 /**
  * Keychain service - Secure token storage for Android
- * Placeholder implementation - will be replaced with react-native-keychain
+ * Uses react-native-keychain for Android Keystore encryption
  */
 
+import * as Keychain from 'react-native-keychain';
 import { User } from '../../types';
 
 interface KeychainCredentials {
@@ -10,37 +11,42 @@ interface KeychainCredentials {
   token: string;
 }
 
+const KEYCHAIN_SERVICE = 'com.orbit.auth';
+
 export const keychainService = {
   /**
-   * Save authentication token and user to Keychain
-   * Uses Android Keystore encryption
+   * Save authentication token and user to Keychain (Android Keystore)
+   * Never store in AsyncStorage
    */
-  async saveCredentials(_credentials: KeychainCredentials): Promise<void> {
+  async saveCredentials(credentials: KeychainCredentials): Promise<void> {
     try {
-      // TODO: Implement with react-native-keychain
-      // await Keychain.setGenericPassword(
-      //   credentials.user.username,
-      //   JSON.stringify(credentials),
-      //   { service: 'com.orbit.auth' }
-      // );
-      console.log('[Keychain] Credentials saved (MOCK)');
+      const payload = JSON.stringify(credentials);
+      await Keychain.setGenericPassword(credentials.user.username, payload, {
+        service: KEYCHAIN_SERVICE,
+      });
+      console.log('[Keychain] Credentials saved securely');
     } catch (error) {
       console.error('[Keychain] Save failed:', error);
-      throw error;
+      throw new Error('Failed to save credentials to secure storage');
     }
   },
 
   /**
    * Retrieve authentication credentials from Keychain
    */
-  async getCredentials(): Promise<KeychainCredentials | null> {  
+  async getCredentials(): Promise<KeychainCredentials | null> {
     try {
-      // TODO: Implement with react-native-keychain
-      // const result = await Keychain.getGenericPassword({ service: 'com.orbit.auth' });
-      // if (result) {
-      //   return JSON.parse(result.password);
-      // }
-      console.log('[Keychain] No credentials found (MOCK)');
+      const result = await Keychain.getGenericPassword({
+        service: KEYCHAIN_SERVICE,
+      });
+
+      if (result && result.password) {
+        const credentials = JSON.parse(result.password) as KeychainCredentials;
+        console.log('[Keychain] Credentials retrieved from secure storage');
+        return credentials;
+      }
+
+      console.log('[Keychain] No credentials found');
       return null;
     } catch (error) {
       console.error('[Keychain] Retrieval failed:', error);
@@ -50,15 +56,17 @@ export const keychainService = {
 
   /**
    * Delete authentication credentials from Keychain
+   * Called on logout
    */
   async clearCredentials(): Promise<void> {
     try {
-      // TODO: Implement with react-native-keychain
-      // await Keychain.resetGenericPassword({ service: 'com.orbit.auth' });
-      console.log('[Keychain] Credentials cleared (MOCK)');
+      await Keychain.resetGenericPassword({
+        service: KEYCHAIN_SERVICE,
+      });
+      console.log('[Keychain] Credentials cleared from secure storage');
     } catch (error) {
       console.error('[Keychain] Clear failed:', error);
-      throw error;
+      throw new Error('Failed to clear credentials from secure storage');
     }
   },
 };
