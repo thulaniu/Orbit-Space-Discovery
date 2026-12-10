@@ -130,6 +130,16 @@ npm start
 npx react-native run-android
 ```
 
+**After build completes, configure adb for custom Metro port:**
+```bash
+# If using custom port (e.g., 8088), configure adb reverse
+/home/thulani/Android/Sdk/platform-tools/adb reverse tcp:8088 tcp:8088
+
+# Then reload the app (press R twice in emulator, or restart it)
+/home/thulani/Android/Sdk/platform-tools/adb shell am force-stop com.orbit
+/home/thulani/Android/Sdk/platform-tools/adb shell am start -n com.orbit/.MainActivity
+```
+
 **What happens:**
 1. Downloads Android SDK components (if first time)
 2. Compiles TypeScript → JavaScript
@@ -529,11 +539,47 @@ npx react-native run-android
 
 React Native automatically detects the custom port. All features work identically.
 
+**After running on custom port, you must configure adb to reverse the port:**
+```bash
+# Configure port reverse (replace 8088 with your custom port)
+/home/thulani/Android/Sdk/platform-tools/adb reverse tcp:8088 tcp:8088
+
+# Reload the app - press R twice in emulator
+# OR restart the app:
+/home/thulani/Android/Sdk/platform-tools/adb shell am force-stop com.orbit
+/home/thulani/Android/Sdk/platform-tools/adb shell am start -n com.orbit/.MainActivity
+```
+
 If you want to free port 8081:
 ```bash
 docker stop $(docker ps -q)   # Stop all Docker containers
 npm start                      # Uses default port 8081
 ```
+
+### Problem: "Unable to load script" error on emulator
+
+**Solution:**
+This happens when the emulator can't connect to Metro on the custom port.
+
+1. Verify Metro is running:
+   ```bash
+   lsof -i :8088
+   ```
+
+2. Configure adb port reverse:
+   ```bash
+   /home/thulani/Android/Sdk/platform-tools/adb reverse tcp:8088 tcp:8088
+   ```
+
+3. Reload the app:
+   ```bash
+   # Option A: Press R twice in emulator terminal (fastest)
+   # Option B: Restart the app
+   /home/thulani/Android/Sdk/platform-tools/adb shell am force-stop com.orbit
+   /home/thulani/Android/Sdk/platform-tools/adb shell am start -n com.orbit/.MainActivity
+   ```
+
+The app should now load and show the Orbit home screen.
 
 ### Problem: Android build fails
 
