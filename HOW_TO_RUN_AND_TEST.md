@@ -101,9 +101,9 @@ Check which ports are free:
 sudo lsof -i :8081
 ```
 
-If port 8081 is in use, use a different port (e.g., 8082):
+If port 8081 is in use, use a different port (e.g., 8088):
 ```bash
-npm start -- --port 8082
+npm start -- --port 8088
 ```
 
 If port 8081 is free, use the default:
@@ -119,7 +119,7 @@ npm start
 │ To reload the app press r
 │ To abort the bundle press q
 │ Inspector available at http://localhost:8081/debugger-ui
-│ (or http://localhost:8082/debugger-ui if using port 8082)
+│ (or http://localhost:8088/debugger-ui if using port 8088)
 ```
 
 ✅ **Keep this terminal open** - don't close it!
@@ -520,8 +520,8 @@ sudo lsof -i :8081
 
 If port 8081 is in use (e.g., by Docker):
 ```bash
-# Terminal 1: Use a different port (e.g., 8082)
-npm start -- --port 8082
+# Terminal 1: Use a different port (e.g., 8088)
+npm start -- --port 8088
 
 # Terminal 2: Build and run normally
 npx react-native run-android
