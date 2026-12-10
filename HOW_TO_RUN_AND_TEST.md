@@ -94,6 +94,19 @@ emulator-5554          device
 6. Run `adb devices` again
 
 ### 2.2 Start Metro bundler (in Terminal 1):
+
+**⚠️ If port 8081 is already in use (Docker, other services):**
+Check which ports are free:
+```bash
+sudo lsof -i :8081
+```
+
+If port 8081 is in use, use a different port (e.g., 8082):
+```bash
+npm start -- --port 8082
+```
+
+If port 8081 is free, use the default:
 ```bash
 npm start
 ```
@@ -105,9 +118,12 @@ npm start
 │ Fast - Scalable - Integrated
 │ To reload the app press r
 │ To abort the bundle press q
+│ Inspector available at http://localhost:8081/debugger-ui
+│ (or http://localhost:8082/debugger-ui if using port 8082)
 ```
 
 ✅ **Keep this terminal open** - don't close it!
+✅ **Note the port used** - you'll need it if troubleshooting connection issues
 
 ### 2.3 Build and install on emulator (in Terminal 2):
 ```bash
@@ -493,6 +509,31 @@ npm run lint
 ```
 
 If still seeing errors, check: `FINAL_INTEGRATION_AUDIT_COMPLETE.md`
+
+### Problem: Metro bundler port 8081 already in use
+
+**Solution:**
+Check if port is in use:
+```bash
+sudo lsof -i :8081
+```
+
+If port 8081 is in use (e.g., by Docker):
+```bash
+# Terminal 1: Use a different port (e.g., 8082)
+npm start -- --port 8082
+
+# Terminal 2: Build and run normally
+npx react-native run-android
+```
+
+React Native automatically detects the custom port. All features work identically.
+
+If you want to free port 8081:
+```bash
+docker stop $(docker ps -q)   # Stop all Docker containers
+npm start                      # Uses default port 8081
+```
 
 ### Problem: Android build fails
 
