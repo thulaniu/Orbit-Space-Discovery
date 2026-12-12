@@ -1,181 +1,219 @@
-/**
- * Home Screen - Main feed of space discoveries
- * Displays NASA APOD and latest spaceflight news
- */
-
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
+  AccessibilityInfo,
+  Animated,
   RefreshControl,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
   TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useSelector, useDispatch } from 'react-redux';
+import { Aperture, ArrowRight, Compass, User } from 'react-native-feather';
+import { useIsFocused } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { theme } from '../../../theme';
-import { DiscoveryItem, Favorite } from '../../../types';
-import { useGetApodQuery } from '../../../services/api/nasaApi';
-import { useGetArticlesQuery } from '../../../services/api/spaceflightNewsApi';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from '../../../app/store';
 import { addFavorite, removeFavorite } from '../../../app/slices/favoritesSlice';
-import { LoadingState, ErrorState, EmptyState } from '../../../components/LoadingState';
 import { ApodFeaturedCard } from '../../../components/ApodFeaturedCard';
 import { DiscoveryCard } from '../../../components/DiscoveryCard';
-import { RootState } from '../../../app/store';
+import { EmptyState, ErrorState, LoadingState } from '../../../components/LoadingState';
+import { useGetApodQuery } from '../../../services/api/nasaApi';
+import { useGetArticlesQuery } from '../../../services/api/spaceflightNewsApi';
+import { theme } from '../../../theme';
+import { DiscoveryItem, Favorite } from '../../../types';
+import { AppStackParamList, MainTabParamList } from '../../../navigation/types';
+import { confirmFavoriteRemoval } from '../../../utils/confirmFavoriteRemoval';
 
-type HomeScreenProps = NativeStackScreenProps<any, 'HomeScreen'>;
+type HomeScreenProps = NativeStackScreenProps<AppStackParamList, 'HomeScreen'>;
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const dispatch = useDispatch();
   const user = useSelector((state: RootState) => state.auth.user);
   const favorites = useSelector((state: RootState) => state.favorites.items);
-
+  const isFocused = useIsFocused();
   const [refreshing, setRefreshing] = useState(false);
+  const fade = useRef(new Animated.Value(1)).current;
 
-  // Fetch APOD for today
   const apodQuery = useGetApodQuery({});
-  
-  // Fetch recent articles
   const articlesQuery = useGetArticlesQuery({ page: 1, limit: 10 });
+
+  useEffect(() => {
+    let active = true;
+    let animation: Animated.CompositeAnimation | undefined;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
+      if (active && !reduceMotion) {
+        fade.setValue(0);
+        animation = Animated.timing(fade, {
+          toValue: 1,
+          duration: 350,
+          useNativeDriver: true,
+        });
+        animation.start();
+      }
+    }).catch((error: unknown) => {
+      console.warn('Could not check reduced motion setting:', error);
+    });
+    return () => {
+      active = false;
+      animation?.stop();
+    };
+  }, [fade]);
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
     try {
-      await Promise.all([
-        apodQuery.refetch?.(),
-        articlesQuery.refetch?.(),
-      ]);
+      await Promise.all([apodQuery.refetch(), articlesQuery.refetch()]);
     } finally {
       setRefreshing(false);
     }
   }, [apodQuery, articlesQuery]);
 
-  const isFavorite = (itemId: string) => {
-    return favorites.some((fav) => fav.id === itemId);
-  };
+  const isFavorite = (itemId: string) => favorites.some((favorite) => favorite.id === itemId);
 
   const handleFavoritePress = (item: DiscoveryItem) => {
-    if (isFavorite(item.id)) {
-      dispatch(removeFavorite(item.id));
+    const saved = favorites.find((favorite) => favorite.id === item.id);
+    if (saved) {
+      confirmFavoriteRemoval(saved, () => dispatch(removeFavorite(item.id)));
     } else {
-      const favorite: Favorite = {
-        ...item,
-        savedAt: new Date().toISOString(),
-      };
+      const favorite: Favorite = { ...item, savedAt: new Date().toISOString() };
       dispatch(addFavorite({ favorite }));
     }
   };
 
   const handleDiscoveryPress = (item: DiscoveryItem) => {
-    navigation.navigate('DetailsScreen', {
-      itemId: item.id,
-      source: item.source,
-    });
+    navigation.navigate('DetailsScreen', { itemId: item.id, source: item.source });
   };
 
-  if (apodQuery.isLoading && !apodQuery.data) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <LoadingState message="Loading today's discoveries..." />
-      </SafeAreaView>
-    );
-  }
+  const openExplore = () => navigation.getParent<BottomTabNavigationProp<MainTabParamList>>()?.navigate('ExploreStack');
+  const openProfile = () => navigation.getParent<BottomTabNavigationProp<MainTabParamList>>()?.navigate('ProfileStack');
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      {isFocused && <StatusBar barStyle="light-content" />}
       <ScrollView
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={theme.colors.primary}
+            tintColor={theme.colors.highlight}
+            colors={[theme.colors.primary]}
           />
         }
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.greeting}>
-            Hello, {user?.firstName || 'Explorer'}!
-          </Text>
-          <Text style={styles.subtitle}>Discover the cosmos today</Text>
-        </View>
-
-        {/* APOD Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Today's Discovery</Text>
+        <Animated.View style={{ opacity: fade }}>
+          <View style={styles.header}>
+            <View style={styles.brand}>
+              <View style={styles.brandIcon}>
+                <Aperture size={theme.iconSizes.medium} color={theme.colors.highlight} />
+              </View>
+              <Text style={styles.brandName}>ORBIT</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.profileButton}
+              onPress={openProfile}
+              accessibilityRole="button"
+              accessibilityLabel="Open profile"
+            >
+              <User size={theme.iconSizes.medium} color={theme.colors.textPrimary} />
+            </TouchableOpacity>
           </View>
 
-          {apodQuery.isLoading ? (
-            <LoadingState message="Loading APOD..." />
-          ) : apodQuery.error ? (
-            <ErrorState
-              message="Failed to load today's astronomy picture"
-              onRetry={() => apodQuery.refetch?.()}
-            />
-          ) : apodQuery.data ? (
-            <View style={styles.sectionContent}>
+          <View style={styles.welcome}>
+            <Text style={styles.eyebrow}>YOUR UNIVERSE AWAITS</Text>
+            <Text style={styles.greeting}>Hello, {user?.firstName || 'Explorer'}!</Text>
+            <Text style={styles.subtitle}>Discover something extraordinary today.</Text>
+          </View>
+
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <View>
+                <Text style={styles.sectionEyebrow}>A WINDOW TO THE COSMOS</Text>
+                <Text style={styles.sectionTitle}>Today's Discovery</Text>
+              </View>
+            </View>
+            {apodQuery.isLoading ? (
+              <LoadingState dark message="Loading today's discovery..." />
+            ) : apodQuery.error ? (
+              <ErrorState dark message="Failed to load today's astronomy picture" onRetry={() => apodQuery.refetch()} />
+            ) : apodQuery.data ? (
               <ApodFeaturedCard
                 item={apodQuery.data}
                 onPress={() => handleDiscoveryPress(apodQuery.data)}
                 onFavoritePress={handleFavoritePress}
                 isFavorite={isFavorite(apodQuery.data.id)}
               />
-            </View>
-          ) : (
-            <EmptyState
-              title="No APOD available"
-              message="Unable to load today's Astronomy Picture of the Day"
-            />
-          )}
-        </View>
+            ) : (
+              <EmptyState dark title="No discovery available" message="Check back soon for today's astronomy picture." />
+            )}
+          </View>
 
-        {/* Latest News Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Latest Space News</Text>
+          <View style={styles.section}>
             <TouchableOpacity
-              onPress={() =>
-                navigation.getParent()?.navigate('ExploreStack')
-              }
+              style={styles.exploreCard}
+              onPress={openExplore}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Explore space discoveries"
             >
-              <Text style={styles.sectionLink}>See all</Text>
+              <View style={styles.exploreIcon}>
+                <Compass size={theme.iconSizes.large} color={theme.colors.secondaryLight} />
+              </View>
+              <View style={styles.exploreCopy}>
+                <Text style={styles.exploreTitle}>Explore Space</Text>
+                <Text style={styles.exploreSubtitle}>More discoveries are waiting for you.</Text>
+              </View>
+              <ArrowRight size={theme.iconSizes.medium} color={theme.colors.textPrimary} />
             </TouchableOpacity>
           </View>
 
-          {articlesQuery.isLoading ? (
-            <LoadingState message="Loading articles..." />
-          ) : articlesQuery.error ? (
-            <ErrorState
-              message="Failed to load space news"
-              onRetry={() => articlesQuery.refetch?.()}
-            />
-          ) : articlesQuery.data && articlesQuery.data.length > 0 ? (
-            <View style={styles.sectionContent}>
-              {articlesQuery.data.slice(0, 5).map((article) => (
-                <DiscoveryCard
-                  key={article.id}
-                  item={article}
-                  onPress={() => handleDiscoveryPress(article)}
-                  onFavoritePress={handleFavoritePress}
-                  isFavorite={isFavorite(article.id)}
-                  variant="full"
-                />
-              ))}
+          <View style={styles.newsSection}>
+            <View style={[styles.sectionHeader, styles.newsHeader]}>
+              <View style={styles.newsTitleContainer}>
+                <Text style={styles.sectionEyebrow}>BEYOND THE HORIZON</Text>
+                <Text style={styles.sectionTitle}>Latest Discoveries</Text>
+              </View>
+              <TouchableOpacity
+                onPress={openExplore}
+                style={styles.seeAllButton}
+                accessibilityRole="button"
+                accessibilityLabel="See all discoveries"
+              >
+                <Text style={styles.sectionLink}>See all</Text>
+                <ArrowRight size={theme.iconSizes.small} color={theme.colors.highlight} />
+              </TouchableOpacity>
             </View>
-          ) : (
-            <EmptyState
-              title="No articles"
-              message="Check back soon for the latest space news"
-            />
-          )}
-        </View>
-
-        {/* Footer padding */}
-        <View style={{ height: theme.spacing.lg }} />
+            {articlesQuery.isLoading ? (
+              <LoadingState dark message="Loading discoveries..." />
+            ) : articlesQuery.error ? (
+              <ErrorState dark message="Failed to load space news" onRetry={() => articlesQuery.refetch()} />
+            ) : articlesQuery.data && articlesQuery.data.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.newsList}
+              >
+                {articlesQuery.data.map((article) => (
+                  <DiscoveryCard
+                    key={article.id}
+                    item={article}
+                    onPress={() => handleDiscoveryPress(article)}
+                    onFavoritePress={handleFavoritePress}
+                    isFavorite={isFavorite(article.id)}
+                    variant="compact"
+                  />
+                ))}
+              </ScrollView>
+            ) : (
+              <EmptyState dark title="No discoveries yet" message="Check back soon for the latest space news." />
+            )}
+          </View>
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -184,46 +222,144 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.background,
+  },
+  scrollContent: {
+    paddingBottom: theme.spacing.xl,
   },
   header: {
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.lg,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.gray100,
+    paddingTop: theme.spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  brandIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: theme.colors.card,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  brandName: {
+    color: theme.colors.textPrimary,
+    fontSize: theme.typography.fontSizes.xl,
+    fontWeight: '800',
+    letterSpacing: 3,
+  },
+  profileButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.borderRadius.full,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  welcome: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.sm,
+  },
+  eyebrow: {
+    color: theme.colors.highlight,
+    fontSize: theme.typography.fontSizes.xs,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    marginBottom: theme.spacing.sm,
   },
   greeting: {
-    fontSize: theme.typography.fontSizes['2xl'],
-    fontWeight: 'bold' as const,
-    color: theme.colors.gray900,
-    marginBottom: theme.spacing.xs,
+    ...theme.textStyles.screenTitle,
+    fontSize: theme.typography.fontSizes['3xl'],
+    lineHeight: 38,
   },
   subtitle: {
-    fontSize: theme.typography.fontSizes.base,
-    color: theme.colors.gray500,
+    ...theme.textStyles.bodySecondary,
+    marginTop: theme.spacing.xs,
   },
   section: {
-    marginVertical: theme.spacing.lg,
+    marginTop: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
   },
   sectionHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: theme.spacing.lg,
+    justifyContent: 'space-between',
     marginBottom: theme.spacing.md,
   },
+  sectionEyebrow: {
+    color: theme.colors.secondaryLight,
+    fontSize: theme.typography.fontSizes.xs,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: theme.spacing.xs,
+  },
   sectionTitle: {
-    fontSize: theme.typography.fontSizes.xl,
-    fontWeight: '600' as const,
-    color: theme.colors.gray900,
+    ...theme.textStyles.sectionTitle,
   },
-  sectionLink: {
-    fontSize: theme.typography.fontSizes.sm,
-    color: theme.colors.primary,
-    fontWeight: '500' as const,
+  exploreCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.card,
+    borderColor: theme.colors.border,
+    borderWidth: 1,
+    borderRadius: theme.borderRadius.xl,
+    minHeight: 88,
   },
-  sectionContent: {
+  exploreIcon: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.backgroundSecondary,
+    borderRadius: theme.borderRadius.lg,
+  },
+  exploreCopy: {
+    flex: 1,
+  },
+  exploreTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: theme.typography.fontSizes.base,
+    fontWeight: '700',
+  },
+  exploreSubtitle: {
+    ...theme.textStyles.caption,
+    marginTop: theme.spacing.xs,
+  },
+  newsSection: {
+    marginTop: theme.spacing.xl,
+  },
+  newsHeader: {
     paddingHorizontal: theme.spacing.lg,
   },
+  newsTitleContainer: {
+    flex: 1,
+  },
+  seeAllButton: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingLeft: theme.spacing.sm,
+  },
+  sectionLink: {
+    color: theme.colors.highlight,
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: '600',
+  },
+  newsList: {
+    paddingLeft: theme.spacing.lg,
+    paddingRight: theme.spacing.sm,
+  },
 });
-

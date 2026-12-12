@@ -3,7 +3,7 @@
  * Display and manage attached photos for a favorite
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -21,10 +21,11 @@ import { theme } from '../theme';
 
 interface PhotoGalleryProps {
   photoUrls?: string[];
-  onAddPhoto: () => void;
-  onRemovePhoto: (photoUrl: string) => void;
+  onAddPhoto?: () => void;
+  onRemovePhoto?: (photoUrl: string) => void;
   onPhotoPress?: (photoUrl: string) => void;
   compact?: boolean;
+  dark?: boolean;
 }
 
 export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
@@ -33,6 +34,7 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
   onRemovePhoto,
   onPhotoPress: _onPhotoPress,
   compact = false,
+  dark = false,
 }) => {
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(0);
@@ -40,13 +42,14 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
   if (!photoUrls || photoUrls.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <TouchableOpacity
-          style={styles.addPhotoButton}
-          onPress={onAddPhoto}
-        >
-          <Plus size={20} color={theme.colors.primary} />
-          <Text style={styles.addPhotoText}>Add Photos</Text>
-        </TouchableOpacity>
+        {onAddPhoto ? (
+          <TouchableOpacity style={styles.addPhotoButton} onPress={onAddPhoto}>
+            <Plus size={20} color={theme.colors.primary} />
+            <Text style={styles.addPhotoText}>Add Photos</Text>
+          </TouchableOpacity>
+        ) : (
+          <Text style={dark ? styles.darkEmptyText : styles.emptyText}>No photos attached yet.</Text>
+        )}
       </View>
     );
   }
@@ -59,7 +62,7 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
         { text: 'Cancel', onPress: () => {}, style: 'cancel' },
         {
           text: 'Remove',
-          onPress: () => onRemovePhoto(photoUrl),
+          onPress: () => onRemovePhoto?.(photoUrl),
           style: 'destructive',
         },
       ]
@@ -75,12 +78,14 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
     return (
       <View style={styles.compactContainer}>
         <View style={styles.compactHeader}>
-          <Text style={styles.compactTitle}>
+          <Text style={[styles.compactTitle, dark && styles.darkCompactTitle]}>
             📸 {photoUrls.length} photo{photoUrls.length !== 1 ? 's' : ''}
           </Text>
-          <TouchableOpacity onPress={onAddPhoto}>
-            <Plus size={16} color={theme.colors.primary} />
-          </TouchableOpacity>
+          {onAddPhoto && (
+            <TouchableOpacity onPress={onAddPhoto}>
+              <Plus size={16} color={theme.colors.primary} />
+            </TouchableOpacity>
+          )}
         </View>
         <ScrollView
           horizontal
@@ -92,6 +97,8 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
               key={photoUrl}
               onPress={() => handlePhotoPress(index)}
               style={styles.compactPhotoWrapper}
+              accessibilityRole="button"
+              accessibilityLabel={`Preview photo ${index + 1}`}
             >
               <Image
                 source={{ uri: photoUrl }}
@@ -105,7 +112,7 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
           initialIndex={previewIndex}
           visible={previewVisible}
           onClose={() => setPreviewVisible(false)}
-          onRemovePhoto={handleRemovePhoto}
+          onRemovePhoto={onRemovePhoto ? handleRemovePhoto : undefined}
         />
       </View>
     );
@@ -113,14 +120,14 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      {!dark && <View style={styles.header}>
         <Text style={styles.title}>
           📸 Photos ({photoUrls.length})
         </Text>
-        <TouchableOpacity onPress={onAddPhoto}>
+        {onAddPhoto && <TouchableOpacity onPress={onAddPhoto}>
           <Plus size={20} color={theme.colors.primary} />
-        </TouchableOpacity>
-      </View>
+        </TouchableOpacity>}
+      </View>}
 
       <View style={styles.gridContainer}>
         {photoUrls.map((photoUrl, index) => (
@@ -128,18 +135,22 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
             <Pressable
               onPress={() => handlePhotoPress(index)}
               style={styles.photoCard}
+              accessibilityRole="button"
+              accessibilityLabel={`Preview photo ${index + 1}`}
             >
               <Image
                 source={{ uri: photoUrl }}
                 style={styles.photo}
               />
             </Pressable>
-            <TouchableOpacity
+            {onRemovePhoto && <TouchableOpacity
               style={styles.deleteButton}
               onPress={() => handleRemovePhoto(photoUrl)}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove photo ${index + 1}`}
             >
               <Trash2 size={16} color={theme.colors.error} />
-            </TouchableOpacity>
+            </TouchableOpacity>}
           </View>
         ))}
       </View>
@@ -149,7 +160,7 @@ export const PhotoGallery: React.FC<PhotoGalleryProps> = ({
         initialIndex={previewIndex}
         visible={previewVisible}
         onClose={() => setPreviewVisible(false)}
-        onRemovePhoto={handleRemovePhoto}
+        onRemovePhoto={onRemovePhoto ? handleRemovePhoto : undefined}
       />
     </View>
   );
@@ -160,7 +171,7 @@ interface PhotoPreviewModalProps {
   initialIndex: number;
   visible: boolean;
   onClose: () => void;
-  onRemovePhoto: (photoUrl: string) => void;
+  onRemovePhoto?: (photoUrl: string) => void;
 }
 
 const PhotoPreviewModal: React.FC<PhotoPreviewModalProps> = ({
@@ -172,7 +183,11 @@ const PhotoPreviewModal: React.FC<PhotoPreviewModalProps> = ({
 }) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
 
-  const handleEndReached = (event: any) => {
+  useEffect(() => {
+    if (visible) setCurrentIndex(initialIndex);
+  }, [initialIndex, visible]);
+
+  const handleEndReached = (event: import('react-native').NativeSyntheticEvent<import('react-native').NativeScrollEvent>) => {
     const contentOffsetX = event.nativeEvent.contentOffset.x;
     const index = Math.round(contentOffsetX / Dimensions.get('window').width);
     setCurrentIndex(index);
@@ -189,13 +204,17 @@ const PhotoPreviewModal: React.FC<PhotoPreviewModalProps> = ({
         <TouchableOpacity
           style={styles.previewClose}
           onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close photo preview"
         >
           <X size={28} color={theme.colors.white} />
         </TouchableOpacity>
 
         <ScrollView
+          key={`${initialIndex}-${visible}`}
           horizontal
           pagingEnabled
+          contentOffset={{ x: initialIndex * Dimensions.get('window').width, y: 0 }}
           scrollEventThrottle={16}
           onMomentumScrollEnd={handleEndReached}
           style={styles.previewScroll}
@@ -215,16 +234,18 @@ const PhotoPreviewModal: React.FC<PhotoPreviewModalProps> = ({
           <Text style={styles.previewCounter}>
             {currentIndex + 1} / {photoUrls.length}
           </Text>
-          <TouchableOpacity
+          {onRemovePhoto && <TouchableOpacity
             style={styles.previewDeleteButton}
             onPress={() => {
-              onRemovePhoto(photoUrls[currentIndex]);
+              onRemovePhoto?.(photoUrls[currentIndex]);
               onClose();
             }}
+            accessibilityRole="button"
+            accessibilityLabel="Remove previewed photo"
           >
             <Trash2 size={20} color={theme.colors.error} />
             <Text style={styles.previewDeleteText}>Remove</Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
         </View>
       </View>
     </Modal>
@@ -235,6 +256,13 @@ const styles = StyleSheet.create({
   emptyContainer: {
     paddingVertical: theme.spacing.md,
     alignItems: 'center',
+  },
+  emptyText: {
+    ...theme.textStyles.bodySecondary,
+    color: theme.colors.gray600,
+  },
+  darkEmptyText: {
+    ...theme.textStyles.bodySecondary,
   },
   addPhotoButton: {
     flexDirection: 'row',
@@ -272,7 +300,7 @@ const styles = StyleSheet.create({
   },
   photoCardWrapper: {
     position: 'relative',
-    width: '48%',
+    width: '46%',
   },
   photoCard: {
     backgroundColor: theme.colors.gray200,
@@ -306,6 +334,9 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSizes.sm,
     fontWeight: '600' as const,
     color: theme.colors.gray900,
+  },
+  darkCompactTitle: {
+    color: theme.colors.textPrimary,
   },
   compactScroll: {
     flexGrow: 0,

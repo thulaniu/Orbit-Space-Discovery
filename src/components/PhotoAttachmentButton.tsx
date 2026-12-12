@@ -10,84 +10,32 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  NativeModules,
+  Platform,
 } from 'react-native';
 import { Camera, Image as ImageIcon } from 'react-native-feather';
 import { launchImageLibrary, ImageLibraryOptions } from 'react-native-image-picker';
-import { request, PERMISSIONS, RESULTS } from 'react-native-permissions';
-import { Platform } from 'react-native';
 import { theme } from '../theme';
+import { savePhoto } from '../services/storage/photoStorage';
 
 interface PhotoAttachmentButtonProps {
   onPhotoSelected: (photoUri: string) => void;
   compact?: boolean;
   disabled?: boolean;
+  dark?: boolean;
 }
 
 export const PhotoAttachmentButton: React.FC<PhotoAttachmentButtonProps> = ({
   onPhotoSelected,
   compact = false,
   disabled = false,
+  dark = false,
 }) => {
   const [loading, setLoading] = useState(false);
-
-  const requestPhotoPermission = async (): Promise<boolean> => {
-    try {
-      const permission =
-        Platform.OS === 'android'
-          ? PERMISSIONS.ANDROID.READ_EXTERNAL_STORAGE
-          : PERMISSIONS.IOS.PHOTO_LIBRARY;
-
-      const result = await request(permission);
-
-      if (result === RESULTS.GRANTED) {
-        return true;
-      } else if (result === RESULTS.DENIED) {
-        Alert.alert(
-          'Permission Required',
-          'Please grant photo library access to attach photos.'
-        );
-        return false;
-      } else if (result === RESULTS.BLOCKED) {
-        Alert.alert(
-          'Permission Blocked',
-          'Photo library permission is blocked. Please enable it in Settings.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Open Settings',
-              onPress: () => {
-                // Note: In a real app, you might use react-native-app-settings
-                // For now, we just alert the user
-                Alert.alert(
-                  'Settings',
-                  'Go to Settings > App > Permissions > Photos'
-                );
-              },
-            },
-          ]
-        );
-        return false;
-      }
-
-      return false;
-    } catch (error) {
-      console.error('Permission request error:', error);
-      Alert.alert('Error', 'Failed to request photo permission');
-      return false;
-    }
-  };
 
   const handlePickPhoto = async () => {
     try {
       setLoading(true);
-
-      // Request permission first
-      const hasPermission = await requestPhotoPermission();
-      if (!hasPermission) {
-        setLoading(false);
-        return;
-      }
-
       const options: ImageLibraryOptions = {
         mediaType: 'photo',
         maxHeight: 2000,
@@ -96,30 +44,30 @@ export const PhotoAttachmentButton: React.FC<PhotoAttachmentButtonProps> = ({
         includeBase64: false,
       };
 
-      launchImageLibrary(options, (response) => {
-        setLoading(false);
-
-        if (response.didCancel) {
-          // User cancelled
-          return;
-        }
-
-        if (response.errorCode) {
+      const response = await launchImageLibrary(options);
+      if (response.didCancel) return;
+      let asset = response.assets?.[0];
+      if (response.errorCode) {
+        const picker: { open: () => Promise<{ uri: string; type?: string } | null> } | undefined = NativeModules.OrbitPhotoPicker;
+        if (Platform.OS === 'android' && response.errorMessage?.includes('No Activity found to handle Intent') && picker) {
+          const selected = await picker.open();
+          if (!selected) return;
+          asset = selected;
+        } else {
           Alert.alert('Error', response.errorMessage || 'Failed to pick photo');
           return;
         }
-
-        if (response.assets && response.assets.length > 0) {
-          const asset = response.assets[0];
-          if (asset.uri) {
-            onPhotoSelected(asset.uri);
-          }
-        }
-      });
+      }
+      if (!asset?.uri) {
+        Alert.alert('Error', 'The selected photo could not be opened.');
+        return;
+      }
+      onPhotoSelected(await savePhoto(asset.uri, asset.type));
     } catch (error) {
-      setLoading(false);
       console.error('Photo picker error:', error);
-      Alert.alert('Error', 'Failed to open photo picker');
+      Alert.alert('Error', 'Failed to attach the photo. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -129,6 +77,8 @@ export const PhotoAttachmentButton: React.FC<PhotoAttachmentButtonProps> = ({
         style={[styles.compactButton, disabled && styles.disabled]}
         onPress={handlePickPhoto}
         disabled={disabled || loading}
+        accessibilityRole="button"
+        accessibilityLabel="Add photo"
       >
         {loading ? (
           <ActivityIndicator size="small" color={theme.colors.primary} />
@@ -141,16 +91,18 @@ export const PhotoAttachmentButton: React.FC<PhotoAttachmentButtonProps> = ({
 
   return (
     <TouchableOpacity
-      style={[styles.button, disabled && styles.disabled]}
+      style={[styles.button, dark && styles.darkButton, disabled && styles.disabled]}
       onPress={handlePickPhoto}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel="Add photo"
     >
       {loading ? (
         <ActivityIndicator size="small" color={theme.colors.primary} />
       ) : (
         <>
-          <Camera size={20} color={theme.colors.primary} />
-          <Text style={styles.buttonText}>Attach Photo</Text>
+          <Camera size={20} color={dark ? theme.colors.highlight : theme.colors.primary} />
+          <Text style={[styles.buttonText, dark && styles.darkButtonText]}>Add Photo</Text>
         </>
       )}
     </TouchableOpacity>
@@ -183,5 +135,12 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.5,
+  },
+  darkButton: {
+    backgroundColor: theme.colors.backgroundSecondary,
+    borderColor: theme.colors.border,
+  },
+  darkButtonText: {
+    color: theme.colors.highlight,
   },
 });

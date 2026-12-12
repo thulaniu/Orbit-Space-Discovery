@@ -12,10 +12,12 @@ import {
   Image,
   ViewStyle,
   Pressable,
+  GestureResponderEvent,
 } from 'react-native';
 import { Heart } from 'react-native-feather';
 import { theme } from '../theme';
 import { DiscoveryItem } from '../types';
+import { htmlToText } from '../utils/htmlText';
 
 interface DiscoveryCardProps {
   item: DiscoveryItem;
@@ -23,7 +25,8 @@ interface DiscoveryCardProps {
   onFavoritePress?: (item: DiscoveryItem) => void;
   isFavorite?: boolean;
   style?: ViewStyle;
-  variant?: 'compact' | 'full';
+  variant?: 'compact' | 'full' | 'featured';
+  formatSummary?: boolean;
 }
 
 export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
@@ -33,108 +36,158 @@ export const DiscoveryCard: React.FC<DiscoveryCardProps> = ({
   isFavorite = false,
   style,
   variant = 'full',
+  formatSummary = false,
 }) => {
-  const handleFavoritePress = (e: any) => {
+  const handleFavoritePress = (e: GestureResponderEvent) => {
     e.stopPropagation();
     onFavoritePress?.(item);
   };
 
   if (variant === 'compact') {
     return (
-      <TouchableOpacity
-        style={[styles.compactContainer, style]}
-        onPress={onPress}
-        activeOpacity={0.7}
-      >
-        {item.imageUrl && (
-          <Image
-            source={{ uri: item.imageUrl }}
-            style={styles.compactImage}
-          />
-        )}
-        <View style={styles.compactOverlay} />
-        <View style={styles.compactContent}>
-          <Text style={styles.compactTitle} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <Text style={styles.sourceTag}>{item.source}</Text>
-        </View>
+      <View style={[styles.compactContainer, style]}>
+        <TouchableOpacity
+          style={styles.compactTouchable}
+          onPress={onPress}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={`View details for ${item.title}`}
+        >
+          {item.imageUrl && (
+            <Image
+              source={{ uri: item.imageUrl }}
+              style={styles.compactImage}
+              accessible={false}
+            />
+          )}
+          <View style={styles.compactOverlay} />
+          <View style={styles.compactContent}>
+            <View style={styles.compactTextPanel}>
+              <Text style={styles.sourceTag}>{item.source === 'nasa-apod' ? 'NASA APOD' : 'Space news'}</Text>
+              <Text style={styles.compactTitle} numberOfLines={3}>
+                {item.title}
+              </Text>
+              <Text style={styles.compactDate}>
+                {new Date(item.publishedAt).toLocaleDateString()}
+              </Text>
+            </View>
+          </View>
+        </TouchableOpacity>
         {onFavoritePress && (
           <Pressable
             style={styles.compactFavoriteButton}
             onPress={handleFavoritePress}
+            accessibilityRole="button"
+            accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            accessibilityState={{ selected: isFavorite }}
+            hitSlop={8}
           >
             <Heart
-              size={18}
-              color={isFavorite ? theme.colors.error : theme.colors.gray300}
+              size={theme.iconSizes.medium}
+              color={isFavorite ? theme.colors.error : theme.colors.textPrimary}
               fill={isFavorite ? theme.colors.error : 'none'}
             />
           </Pressable>
         )}
-      </TouchableOpacity>
+      </View>
     );
   }
 
-  // Full variant (default)
   return (
-    <TouchableOpacity
-      style={[styles.container, style]}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      {item.imageUrl && (
-        <Image
-          source={{ uri: item.imageUrl }}
-          style={styles.image}
-        />
+    <View style={[styles.container, variant === 'featured' && styles.featuredContainer, style]}>
+      <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={`View details for ${item.title}`}
+      >
+        {item.imageUrl && (
+          <Image
+            source={{ uri: item.imageUrl }}
+            style={[styles.image, variant === 'featured' && styles.featuredImage]}
+            accessible={false}
+          />
+        )}
+        {variant === 'featured' && item.imageUrl && (
+          <View style={styles.featuredBadge}>
+            <Text style={styles.featuredBadgeText}>TOP STORY</Text>
+          </View>
+        )}
+        <View style={styles.content}>
+          <View style={[styles.headerRow, onFavoritePress && styles.headerWithFavorite]}>
+            <Text style={styles.title} numberOfLines={2}>
+              {item.title}
+            </Text>
+          </View>
+
+          <Text style={styles.summary} numberOfLines={3}>
+            {formatSummary ? htmlToText(item.summary) : item.summary}
+          </Text>
+
+          <View style={styles.footer}>
+            <Text style={styles.date}>
+              {new Date(item.publishedAt).toLocaleDateString()}
+            </Text>
+            <Text style={styles.source}>{item.source}</Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+      {onFavoritePress && (
+        <Pressable
+          style={[
+            styles.favoriteButton,
+            item.imageUrl && styles.favoriteBelowImage,
+            item.imageUrl && variant === 'featured' && styles.favoriteBelowFeaturedImage,
+          ]}
+          onPress={handleFavoritePress}
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          accessibilityState={{ selected: isFavorite }}
+        >
+          <Heart
+            size={theme.iconSizes.medium}
+            color={isFavorite ? theme.colors.error : theme.colors.textSecondary}
+            fill={isFavorite ? theme.colors.error : 'none'}
+          />
+        </Pressable>
       )}
-      <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <Text style={styles.title} numberOfLines={2}>
-            {item.title}
-          </Text>
-          {onFavoritePress && (
-            <Pressable
-              style={styles.favoriteButton}
-              onPress={handleFavoritePress}
-            >
-              <Heart
-                size={20}
-                color={isFavorite ? theme.colors.error : theme.colors.gray400}
-                fill={isFavorite ? theme.colors.error : 'none'}
-              />
-            </Pressable>
-          )}
-        </View>
-
-        <Text style={styles.summary} numberOfLines={3}>
-          {item.summary}
-        </Text>
-
-        <View style={styles.footer}>
-          <Text style={styles.date}>
-            {new Date(item.publishedAt).toLocaleDateString()}
-          </Text>
-          <Text style={styles.source}>{item.source}</Text>
-        </View>
-      </View>
-    </TouchableOpacity>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   // Full variant
   container: {
-    backgroundColor: theme.colors.gray100,
-    borderRadius: theme.borderRadius.lg,
-    overflow: 'hidden',
+    ...theme.componentStyles.card,
     marginBottom: theme.spacing.md,
-    ...theme.shadows.md,
   },
   image: {
     width: '100%',
     height: 200,
-    backgroundColor: theme.colors.gray300,
+    backgroundColor: theme.colors.backgroundSecondary,
+  },
+  featuredContainer: {
+    borderRadius: theme.borderRadius['2xl'],
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  featuredImage: {
+    height: 240,
+  },
+  featuredBadge: {
+    position: 'absolute',
+    top: theme.spacing.md,
+    left: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.borderRadius.sm,
+    backgroundColor: theme.colors.primary,
+  },
+  featuredBadgeText: {
+    color: theme.colors.textPrimary,
+    fontSize: theme.typography.fontSizes.xs,
+    fontWeight: '700',
+    letterSpacing: 0.6,
   },
   content: {
     padding: theme.spacing.md,
@@ -145,20 +198,33 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: theme.spacing.sm,
   },
+  headerWithFavorite: {
+    paddingRight: 44,
+  },
   title: {
     flex: 1,
     fontSize: theme.typography.fontSizes.lg,
     fontWeight: 'bold' as const,
-    color: theme.colors.gray900,
+    color: theme.colors.textPrimary,
     marginRight: theme.spacing.sm,
   },
   favoriteButton: {
-    padding: theme.spacing.xs,
+    position: 'absolute',
+    right: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  favoriteBelowImage: {
+    top: 200,
+  },
+  favoriteBelowFeaturedImage: {
+    top: 240,
   },
   summary: {
-    fontSize: theme.typography.fontSizes.sm,
-    color: theme.colors.gray600,
-    lineHeight: theme.typography.lineHeights.snug,
+    ...theme.textStyles.bodySecondary,
     marginBottom: theme.spacing.sm,
   },
   footer: {
@@ -167,33 +233,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: theme.spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.gray200,
+    borderTopColor: theme.colors.border,
   },
   date: {
-    fontSize: theme.typography.fontSizes.xs,
-    color: theme.colors.gray500,
+    ...theme.textStyles.caption,
   },
   source: {
     fontSize: theme.typography.fontSizes.xs,
-    color: theme.colors.primary,
+    color: theme.colors.highlight,
     fontWeight: '600' as const,
     textTransform: 'uppercase' as const,
   },
 
   // Compact variant
   compactContainer: {
-    width: 180,
-    height: 220,
-    backgroundColor: theme.colors.gray100,
-    borderRadius: theme.borderRadius.lg,
-    overflow: 'hidden',
+    ...theme.componentStyles.card,
+    width: 220,
+    height: 260,
+    borderRadius: theme.borderRadius.xl,
     marginRight: theme.spacing.md,
-    ...theme.shadows.md,
+  },
+  compactTouchable: {
+    flex: 1,
   },
   compactImage: {
     width: '100%',
     height: '100%',
-    backgroundColor: theme.colors.gray300,
+    backgroundColor: theme.colors.backgroundSecondary,
   },
   compactOverlay: {
     ...StyleSheet.absoluteFill,
@@ -201,27 +267,39 @@ const styles = StyleSheet.create({
   },
   compactContent: {
     ...StyleSheet.absoluteFill,
-    padding: theme.spacing.md,
     justifyContent: 'flex-end',
+  },
+  compactTextPanel: {
+    backgroundColor: 'rgba(8, 13, 27, 0.92)',
+    padding: theme.spacing.md,
   },
   compactTitle: {
     fontSize: theme.typography.fontSizes.base,
     fontWeight: '600' as const,
     color: theme.colors.white,
-    marginBottom: theme.spacing.xs,
+    lineHeight: theme.typography.lineHeights.normal,
+    marginBottom: theme.spacing.sm,
   },
   sourceTag: {
     fontSize: theme.typography.fontSizes.xs,
-    color: theme.colors.gray100,
+    color: theme.colors.highlight,
     fontWeight: '500' as const,
     textTransform: 'uppercase' as const,
+    marginBottom: theme.spacing.sm,
+  },
+  compactDate: {
+    ...theme.textStyles.caption,
+    color: theme.colors.gray100,
   },
   compactFavoriteButton: {
     position: 'absolute' as const,
     top: theme.spacing.md,
     right: theme.spacing.md,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    padding: theme.spacing.xs,
-    borderRadius: 50,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: theme.borderRadius.full,
   },
 });

@@ -4,6 +4,46 @@ This is a new [**React Native**](https://reactnative.dev) project, bootstrapped 
 
 > **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
 
+Set `NASA_API_KEY` in `.env` (see [`.env.example`](.env.example)) for NASA
+Astronomy Picture of the Day requests. Restart Metro after changing it. The key
+is included in the app bundle, so do not treat it as a secret.
+APOD requests use NASA's WordPress APOD Basic API, including its legacy date
+codes and paginated date-range results.
+Local `.env` variants are ignored by Git; `.env.example` remains tracked.
+
+## Design system
+
+Shared tokens and component styles live in `src/theme/index.ts`. The dark palette
+provides semantic background, card, text, accent and border colors alongside
+spacing, typography, radius and icon sizes. `theme.textStyles` defines the type
+hierarchy; `theme.componentStyles` provides card, button, search, chip and tab
+bar styles. Line heights are React Native pixel values, not CSS multipliers.
+Existing light-screen neutral tokens remain available during the staged redesign.
+The Home screen uses the dark palette with NASA APOD, an Explore shortcut and
+horizontal live Spaceflight News cards. Pull down to refresh either feed; each
+section also displays its own loading, empty and retry states.
+Explore searches the Spaceflight News feed with a 500 ms debounce and loads
+additional pages as you scroll. Its Launches, Events and Featured chips use the
+API's related-launch, related-event and featured filters; they can be combined
+with a search. Pull down to refresh the first page.
+Details loads articles by their ID and shows notes and photos for saved
+discoveries. Favorites are restored and saved through AsyncStorage; selected
+photos are copied into app-private documents storage rather than temporary
+picker cache. Removing a favorite also removes its associated notes and photos.
+The My Universe screen previews saved notes and photos, with editing available
+from Details. Profile shows account information and links to device app
+settings; Orbit does not yet support changing its theme from Profile.
+Login uses DummyJSON and saves its access token in Keychain/Keystore before
+opening the authenticated app; favorites, notes and photo references are
+non-sensitive data stored in AsyncStorage. Registration is simulated by
+DummyJSON: new users are not persisted and cannot sign in as newly created
+accounts. Use an existing DummyJSON test account to sign in.
+
+To test the assigned personal-notes-and-photos twist, save a discovery, open
+Details, add or edit a note and attach a gallery photo, then restart Orbit and
+reopen it from My Universe. Clear an existing note in the editor to remove it.
+Removing a favorite also removes its associated personal content.
+
 ## Step 1: Start Metro
 
 First, you will need to run **Metro**, the JavaScript build tool for React Native.

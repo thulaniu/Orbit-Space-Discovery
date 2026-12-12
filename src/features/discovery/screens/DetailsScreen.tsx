@@ -1,505 +1,259 @@
-/**
- * DiscoveryDetailsScreen - Display full details of a discovery item
- * Receives itemId through navigation params and fetches/selects data
- */
-
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
+  Alert,
   Image,
-  TouchableOpacity,
   Linking,
+  ScrollView,
   Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Heart, ExternalLink, Share2 } from 'react-native-feather';
-import { useDispatch, useSelector } from 'react-redux';
+import { ArrowLeft, Edit3, ExternalLink, Heart, Image as ImageIcon, Share2 } from 'react-native-feather';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useDispatch, useSelector } from 'react-redux';
 import { theme } from '../../../theme';
-import { DiscoveryItem, Favorite } from '../../../types';
+import { Favorite } from '../../../types';
 import { useGetApodQuery } from '../../../services/api/nasaApi';
-import { useGetArticlesQuery } from '../../../services/api/spaceflightNewsApi';
+import { useGetArticleQuery } from '../../../services/api/spaceflightNewsApi';
 import { addFavorite, removeFavorite, updateFavoriteNote, addPhotoToFavorite, removePhotoFromFavorite } from '../../../app/slices/favoritesSlice';
 import { LoadingState, ErrorState } from '../../../components/LoadingState';
-import { NoteEditor } from '../../../components/NoteEditor';
+import { MAX_NOTE_LENGTH, NoteEditor } from '../../../components/NoteEditor';
 import { PhotoGallery } from '../../../components/PhotoGallery';
 import { PhotoAttachmentButton } from '../../../components/PhotoAttachmentButton';
 import { RootState } from '../../../app/store';
+import { htmlToText } from '../../../utils/htmlText';
+import { AppStackParamList } from '../../../navigation/types';
+import { confirmFavoriteRemoval } from '../../../utils/confirmFavoriteRemoval';
 
-type DetailsScreenProps = NativeStackScreenProps<
-  any,
-  'DetailsScreen'
->;
+type DetailsScreenProps = NativeStackScreenProps<AppStackParamList, 'DetailsScreen'>;
 
-export const DetailsScreen: React.FC<DetailsScreenProps> = ({
-  route,
-  navigation,
-}) => {
+export const DetailsScreen: React.FC<DetailsScreenProps> = ({ route, navigation }) => {
   const dispatch = useDispatch();
   const favorites = useSelector((state: RootState) => state.favorites.items);
-
   const { itemId, source } = route.params || {};
-
-  const [item, setItem] = useState<DiscoveryItem | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [noteEditorVisible, setNoteEditorVisible] = useState(false);
-  const [currentNote, setCurrentNote] = useState<string>('');
-
-  // Fetch data based on source
-  const nasaQuery = useGetApodQuery({ date: itemId }, { skip: source !== 'nasa-apod' });
-  const newsQuery = useGetArticlesQuery(
-    { page: 1, limit: 100 },
-    { skip: source !== 'spaceflight-news' }
-  );
-
-  useEffect(() => {
-    setLoading(false);
-    setError(null);
-
-    if (source === 'nasa-apod') {
-      if (nasaQuery.isLoading) {
-        setLoading(true);
-      } else if (nasaQuery.error) {
-        setError('Failed to load APOD details');
-      } else if (nasaQuery.data) {
-        setItem(nasaQuery.data);
-      }
-    } else if (source === 'spaceflight-news') {
-      if (newsQuery.isLoading) {
-        setLoading(true);
-      } else if (newsQuery.error) {
-        setError('Failed to load article details');
-      } else if (newsQuery.data) {
-        const foundItem = newsQuery.data.find((article: DiscoveryItem) => article.id === itemId);
-        if (foundItem) {
-          setItem(foundItem);
-        } else {
-          setError('Article not found');
-        }
-      }
-    }
-  }, [source, itemId, nasaQuery, newsQuery]);
-
-  const isFavorite = favorites.some((fav: Favorite) => fav.id === item?.id);
-  const favoriteItem = favorites.find((fav: Favorite) => fav.id === item?.id);
-
-  const handleNoteEditPress = () => {
-    setCurrentNote(favoriteItem?.note || '');
-    setNoteEditorVisible(true);
-  };
-
-  const handleNoteSave = (note: string) => {
-    if (favoriteItem) {
-      dispatch(updateFavoriteNote({ favoriteId: favoriteItem.id, note }));
-    }
-    setNoteEditorVisible(false);
-  };
-
-  const handlePhotoSelected = (photoUri: string) => {
-    if (favoriteItem) {
-      dispatch(addPhotoToFavorite({ favoriteId: favoriteItem.id, photoUrl: photoUri }));
-    }
-  };
-
-  const handleRemovePhoto = (photoUrl: string) => {
-    if (favoriteItem) {
-      dispatch(removePhotoFromFavorite({ favoriteId: favoriteItem.id, photoUrl }));
-    }
-  };
+  const [currentNote, setCurrentNote] = useState('');
+  const nasaQuery = useGetApodQuery({ date: itemId }, { skip: source !== 'nasa-apod' || !itemId });
+  const newsQuery = useGetArticleQuery(itemId || '', { skip: source !== 'spaceflight-news' || !itemId });
+  const query = source === 'nasa-apod' ? nasaQuery : newsQuery;
+  const validRoute = Boolean(itemId && (source === 'nasa-apod' || source === 'spaceflight-news'));
+  const item = validRoute ? query.currentData : undefined;
+  const favoriteItem = favorites.find((favorite) => favorite.id === item?.id);
+  const isFavorite = Boolean(favoriteItem);
 
   const handleFavoriteToggle = () => {
     if (!item) return;
-
-    if (isFavorite) {
-      dispatch(removeFavorite(item.id));
+    if (favoriteItem) {
+      confirmFavoriteRemoval(favoriteItem, () => dispatch(removeFavorite(item.id)));
     } else {
-      const favorite: Favorite = {
-        ...item,
-        savedAt: new Date().toISOString(),
-      };
+      const favorite: Favorite = { ...item, savedAt: new Date().toISOString() };
       dispatch(addFavorite({ favorite }));
     }
   };
 
   const handleOpenExternalLink = async () => {
     if (!item?.url) return;
-
     try {
-      const canOpen = await Linking.canOpenURL(item.url);
-      if (canOpen) {
+      if (await Linking.canOpenURL(item.url)) {
         await Linking.openURL(item.url);
+      } else {
+        Alert.alert('Unable to open link', 'No app is available to open this article.');
       }
-    } catch (err) {
-      console.error('Failed to open URL:', err);
+    } catch (error) {
+      console.error('Failed to open URL:', error);
+      Alert.alert('Unable to open link', 'Please try again.');
     }
   };
 
   const handleShare = async () => {
     if (!item) return;
-
     try {
       await Share.share({
-        message: `${item.title}\n\n${item.summary}\n\nShared from Orbit`,
+        message: `${item.title}\n\n${htmlToText(item.summary)}\n\nShared from Orbit`,
         url: item.url,
         title: item.title,
       });
-    } catch (err) {
-      console.error('Share failed:', err);
+    } catch (error) {
+      console.error('Share failed:', error);
+      Alert.alert('Unable to share', 'Please try again.');
     }
   };
 
-  if (loading) {
+  const backButton = (
+    <TouchableOpacity
+      style={styles.iconButton}
+      onPress={() => navigation.goBack()}
+      accessibilityRole="button"
+      accessibilityLabel="Go back"
+    >
+      <ArrowLeft size={theme.iconSizes.large} color={theme.colors.textPrimary} />
+    </TouchableOpacity>
+  );
+
+  if (!item) {
+    const loading = validRoute && (query.isLoading || query.isFetching);
     return (
       <SafeAreaView style={styles.container}>
-        <LoadingState message="Loading discovery details..." />
-      </SafeAreaView>
-    );
-  }
-
-  if (error || !item) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <ArrowLeft size={24} color={theme.colors.gray900} />
-          </TouchableOpacity>
-        </View>
-        <ErrorState
-          message={error || 'Discovery not found'}
-          onRetry={() => {
-            setError(null);
-            setLoading(true);
-            if (source === 'nasa-apod') {
-              nasaQuery.refetch?.();
-            } else {
-              newsQuery.refetch?.();
-            }
-          }}
-        />
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <ArrowLeft size={24} color={theme.colors.gray900} />
-        </TouchableOpacity>
-        <View style={styles.headerActions}>
-          <TouchableOpacity onPress={handleShare} style={styles.headerButton}>
-            <Share2 size={20} color={theme.colors.gray700} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleFavoriteToggle}
-            style={styles.headerButton}
-          >
-            <Heart
-              size={20}
-              color={isFavorite ? theme.colors.error : theme.colors.gray700}
-              fill={isFavorite ? theme.colors.error : 'none'}
-            />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {item.imageUrl && (
-          <Image
-            source={{ uri: item.imageUrl }}
-            style={styles.image}
+        <StatusBar barStyle="light-content" />
+        <View style={styles.stateHeader}>{backButton}</View>
+        {loading ? (
+          <LoadingState dark message="Loading discovery details..." />
+        ) : (
+          <ErrorState
+            dark
+            message={validRoute ? 'Failed to load discovery details' : 'Discovery not found'}
+            onRetry={validRoute ? () => query.refetch() : undefined}
           />
         )}
+      </SafeAreaView>
+    );
+  }
+
+  const description = htmlToText(item.summary);
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="light-content" />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.hero}>
+          {item.imageUrl && <Image source={{ uri: item.imageUrl }} style={styles.heroImage} accessible={false} />}
+          <View style={styles.heroShade} pointerEvents="none" />
+          <View style={styles.heroHeader}>
+            {backButton}
+            <View style={styles.headerActions}>
+              <TouchableOpacity style={styles.iconButton} onPress={handleShare} accessibilityRole="button" accessibilityLabel="Share discovery">
+                <Share2 size={theme.iconSizes.medium} color={theme.colors.textPrimary} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.iconButton}
+                onPress={handleFavoriteToggle}
+                accessibilityRole="button"
+                accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                accessibilityState={{ selected: isFavorite }}
+              >
+                <Heart size={theme.iconSizes.medium} color={isFavorite ? theme.colors.error : theme.colors.textPrimary} fill={isFavorite ? theme.colors.error : 'none'} />
+              </TouchableOpacity>
+            </View>
+          </View>
+          <Text style={styles.heroLabel}>{source === 'nasa-apod' ? 'NASA ASTRONOMY PICTURE' : 'SPACEFLIGHT NEWS'}</Text>
+        </View>
 
         <View style={styles.body}>
           <View style={styles.metaRow}>
-            <Text style={styles.source}>{item.source}</Text>
-            <Text style={styles.date}>
-              {new Date(item.publishedAt).toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-              })}
-            </Text>
+            <View style={styles.category}><Text style={styles.categoryText}>{source === 'nasa-apod' ? 'Astronomy' : 'Space News'}</Text></View>
+            <Text style={styles.date}>{new Date(item.publishedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</Text>
           </View>
-
           <Text style={styles.title}>{item.title}</Text>
-
-          {item.credit && (
-            <Text style={styles.credit}>© {item.credit}</Text>
-          )}
+          {item.credit && <Text style={styles.credit}>Image credit: {item.credit}</Text>}
 
           <View style={styles.divider} />
-
-          <Text style={styles.summary}>{item.summary}</Text>
-
+          <Text style={styles.sectionTitle}>About this discovery</Text>
+          <Text style={styles.description}>{description || 'No description available.'}</Text>
+          <Text style={styles.source}>Source: {source === 'nasa-apod' ? 'NASA APOD' : 'Spaceflight News'}</Text>
           {item.url && (
-            <TouchableOpacity
-              style={styles.externalLinkButton}
-              onPress={handleOpenExternalLink}
-            >
-              <ExternalLink size={18} color={theme.colors.white} />
-              <Text style={styles.externalLinkText}>Read Original Source</Text>
+            <TouchableOpacity style={styles.externalButton} onPress={handleOpenExternalLink} accessibilityRole="button">
+              <ExternalLink size={theme.iconSizes.medium} color={theme.colors.textPrimary} />
+              <Text style={styles.externalButtonText}>Read Original Source</Text>
             </TouchableOpacity>
           )}
 
-          <View style={styles.actionButtonsContainer}>
-            <TouchableOpacity
-              style={[
-                styles.actionButton,
-                isFavorite && styles.actionButtonActive,
-              ]}
-              onPress={handleFavoriteToggle}
-            >
-              <Heart
-                size={20}
-                color={isFavorite ? theme.colors.error : theme.colors.primary}
-                fill={isFavorite ? theme.colors.error : 'none'}
-              />
-              <Text
-                style={[
-                  styles.actionButtonText,
-                  isFavorite && styles.actionButtonTextActive,
-                ]}
-              >
-                {isFavorite ? 'Saved' : 'Save'}
-              </Text>
-            </TouchableOpacity>
+          <View style={styles.personalCard}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionHeading}>
+                <Edit3 size={theme.iconSizes.medium} color={theme.colors.secondaryLight} />
+                <Text style={styles.sectionTitle}>Personal Notes</Text>
+              </View>
+              {isFavorite && (
+                <TouchableOpacity
+                  onPress={() => { setCurrentNote(favoriteItem?.note || ''); setNoteEditorVisible(true); }}
+                  style={styles.editButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit note"
+                >
+                  <Text style={styles.editText}>Edit Note</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <Text style={styles.personalText}>
+              {favoriteItem?.note || (isFavorite ? 'No note yet. Add your thoughts about this discovery.' : 'Save this discovery to add a personal note.')}
+            </Text>
+            {isFavorite && <Text style={styles.counter}>{favoriteItem?.note?.length || 0}/{MAX_NOTE_LENGTH}</Text>}
           </View>
 
-          {isFavorite && (
-            <>
-              <View style={styles.notesPhotosSection}>
-                <Text style={styles.sectionTitle}>Personal Notes & Photos</Text>
-
-                {/* Note Section */}
-                <TouchableOpacity
-                  style={styles.noteCard}
-                  onPress={handleNoteEditPress}
-                >
-                  <Text style={styles.noteLabel}>📝 Personal Note</Text>
-                  {favoriteItem?.note ? (
-                    <Text
-                      style={styles.noteContent}
-                      numberOfLines={3}
-                    >
-                      {favoriteItem.note}
-                    </Text>
-                  ) : (
-                    <Text style={styles.noteEmptyText}>
-                      Tap to add a personal note
-                    </Text>
-                  )}
-                </TouchableOpacity>
-
-                {/* Photo Gallery */}
-                <View style={styles.photoSection}>
-                  <PhotoGallery
-                    photoUrls={favoriteItem?.photoUrls}
-                    onAddPhoto={() => {
-                      /* PhotoAttachmentButton will handle selection */
-                    }}
-                    onRemovePhoto={handleRemovePhoto}
-                    compact={false}
-                  />
-                  <PhotoAttachmentButton
-                    onPhotoSelected={handlePhotoSelected}
-                    compact={false}
-                  />
-                </View>
+          <View style={styles.personalCard}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionHeading}>
+                <ImageIcon size={theme.iconSizes.medium} color={theme.colors.highlight} />
+                <Text style={styles.sectionTitle}>Personal Photos</Text>
               </View>
-
-              {/* Note Editor Modal */}
-              <NoteEditor
-                visible={noteEditorVisible}
-                initialNote={currentNote}
-                onSave={handleNoteSave}
-                onCancel={() => setNoteEditorVisible(false)}
-              />
-            </>
-          )}
+              {isFavorite && <Text style={styles.photoCount}>{favoriteItem?.photoUrls?.length || 0}</Text>}
+            </View>
+            {isFavorite ? (
+              <>
+                <PhotoGallery
+                  dark
+                  photoUrls={favoriteItem?.photoUrls}
+                  onRemovePhoto={(photoUrl) => dispatch(removePhotoFromFavorite({ favoriteId: item.id, photoUrl }))}
+                />
+                <PhotoAttachmentButton
+                  dark
+                  onPhotoSelected={(photoUrl) => dispatch(addPhotoToFavorite({ favoriteId: item.id, photoUrl }))}
+                />
+              </>
+            ) : (
+              <Text style={styles.personalText}>Save this discovery to attach personal photos.</Text>
+            )}
+          </View>
         </View>
       </ScrollView>
+      <NoteEditor
+        dark
+        visible={noteEditorVisible}
+        initialNote={currentNote}
+        favoriteTitle={item.title}
+        onSave={(note) => {
+          if (favoriteItem) dispatch(updateFavoriteNote({ favoriteId: favoriteItem.id, note }));
+          setNoteEditorVisible(false);
+        }}
+        onCancel={() => setNoteEditorVisible(false)}
+      />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.white,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.gray200,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-  },
-  headerButton: {
-    padding: theme.spacing.sm,
-  },
-  image: {
-    width: '100%',
-    height: 300,
-    backgroundColor: theme.colors.gray200,
-  },
-  content: {
-    flex: 1,
-  },
-  body: {
-    padding: theme.spacing.lg,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  source: {
-    fontSize: theme.typography.fontSizes.xs,
-    fontWeight: '600' as const,
-    color: theme.colors.primary,
-    textTransform: 'uppercase' as const,
-  },
-  date: {
-    fontSize: theme.typography.fontSizes.sm,
-    color: theme.colors.gray500,
-  },
-  title: {
-    fontSize: theme.typography.fontSizes['2xl'],
-    fontWeight: 'bold' as const,
-    color: theme.colors.gray900,
-    marginBottom: theme.spacing.sm,
-    lineHeight: theme.typography.lineHeights.snug,
-  },
-  credit: {
-    fontSize: theme.typography.fontSizes.sm,
-    fontStyle: 'italic' as const,
-    color: theme.colors.gray600,
-    marginBottom: theme.spacing.md,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: theme.colors.gray200,
-    marginVertical: theme.spacing.md,
-  },
-  summary: {
-    fontSize: theme.typography.fontSizes.base,
-    color: theme.colors.gray700,
-    lineHeight: theme.typography.lineHeights.relaxed,
-    marginBottom: theme.spacing.lg,
-  },
-  externalLinkButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.lg,
-    gap: theme.spacing.md,
-  },
-  externalLinkText: {
-    color: theme.colors.white,
-    fontWeight: '600' as const,
-    fontSize: theme.typography.fontSizes.base,
-  },
-  actionButtonsContainer: {
-    flexDirection: 'row',
-    gap: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.gray300,
-    borderRadius: theme.borderRadius.md,
-  },
-  actionButtonActive: {
-    backgroundColor: theme.colors.gray50,
-    borderColor: theme.colors.error,
-  },
-  actionButtonText: {
-    fontWeight: '600' as const,
-    color: theme.colors.primary,
-    fontSize: theme.typography.fontSizes.base,
-  },
-  actionButtonTextActive: {
-    color: theme.colors.error,
-  },
-  notePreview: {
-    backgroundColor: theme.colors.gray50,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    borderLeftWidth: 3,
-    borderLeftColor: theme.colors.secondary,
-    marginBottom: theme.spacing.lg,
-  },
-  notePreviewTitle: {
-    fontSize: theme.typography.fontSizes.sm,
-    fontWeight: '600' as const,
-    color: theme.colors.gray900,
-    marginBottom: theme.spacing.xs,
-  },
-  notePreviewText: {
-    fontSize: theme.typography.fontSizes.sm,
-    color: theme.colors.gray600,
-    lineHeight: theme.typography.lineHeights.relaxed,
-  },
-  notesPhotosSection: {
-    backgroundColor: theme.colors.gray50,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.lg,
-    marginBottom: theme.spacing.lg,
-  },
-  sectionTitle: {
-    fontSize: theme.typography.fontSizes.lg,
-    fontWeight: '700' as const,
-    color: theme.colors.gray900,
-    marginBottom: theme.spacing.md,
-  },
-  noteCard: {
-    backgroundColor: theme.colors.white,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    marginBottom: theme.spacing.lg,
-    borderLeftWidth: 3,
-    borderLeftColor: theme.colors.secondary,
-  },
-  noteLabel: {
-    fontSize: theme.typography.fontSizes.sm,
-    fontWeight: '600' as const,
-    color: theme.colors.gray900,
-    marginBottom: theme.spacing.xs,
-  },
-  noteContent: {
-    fontSize: theme.typography.fontSizes.base,
-    color: theme.colors.gray700,
-    lineHeight: theme.typography.lineHeights.relaxed,
-  },
-  noteEmptyText: {
-    fontSize: theme.typography.fontSizes.base,
-    color: theme.colors.gray500,
-    fontStyle: 'italic' as const,
-  },
-  photoSection: {
-    gap: theme.spacing.md,
-  },
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  scrollContent: { paddingBottom: theme.spacing['2xl'] },
+  stateHeader: { padding: theme.spacing.md },
+  hero: { height: 330, backgroundColor: theme.colors.backgroundSecondary, overflow: 'hidden' },
+  heroImage: { width: '100%', height: '100%' },
+  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.25)' },
+  heroHeader: { position: 'absolute', top: theme.spacing.md, left: theme.spacing.md, right: theme.spacing.md, flexDirection: 'row', justifyContent: 'space-between' },
+  headerActions: { flexDirection: 'row', gap: theme.spacing.sm },
+  iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: theme.borderRadius.full, backgroundColor: 'rgba(8, 13, 27, 0.82)' },
+  heroLabel: { position: 'absolute', bottom: theme.spacing.md, left: theme.spacing.lg, color: theme.colors.white, fontSize: theme.typography.fontSizes.xs, fontWeight: '700', letterSpacing: 1, backgroundColor: 'rgba(8, 13, 27, 0.85)', paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.xs, borderRadius: theme.borderRadius.sm },
+  body: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.lg },
+  metaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: theme.spacing.md },
+  category: { borderRadius: theme.borderRadius.full, backgroundColor: theme.colors.card, borderWidth: 1, borderColor: theme.colors.border, paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.md },
+  categoryText: { color: theme.colors.secondaryLight, fontSize: theme.typography.fontSizes.xs, fontWeight: '700' },
+  date: { ...theme.textStyles.caption },
+  title: { ...theme.textStyles.screenTitle, fontSize: theme.typography.fontSizes['3xl'], lineHeight: 38 },
+  credit: { ...theme.textStyles.caption, marginTop: theme.spacing.sm },
+  divider: { height: 1, backgroundColor: theme.colors.border, marginVertical: theme.spacing.lg },
+  sectionTitle: { ...theme.textStyles.sectionTitle },
+  description: { ...theme.textStyles.body, color: theme.colors.textSecondary, marginTop: theme.spacing.md },
+  source: { ...theme.textStyles.caption, color: theme.colors.highlight, marginTop: theme.spacing.lg },
+  externalButton: { ...theme.componentStyles.button, ...theme.componentStyles.buttonPrimary, flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  externalButtonText: { ...theme.componentStyles.buttonText },
+  personalCard: { ...theme.componentStyles.card, padding: theme.spacing.md, marginTop: theme.spacing.lg, borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.borderRadius.xl },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: theme.spacing.md },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, flexShrink: 1 },
+  editButton: { minHeight: 44, justifyContent: 'center', paddingLeft: theme.spacing.sm },
+  editText: { color: theme.colors.highlight, fontWeight: '600', fontSize: theme.typography.fontSizes.sm },
+  personalText: { ...theme.textStyles.bodySecondary, lineHeight: theme.typography.lineHeights.relaxed },
+  counter: { ...theme.textStyles.caption, textAlign: 'right', marginTop: theme.spacing.sm },
+  photoCount: { ...theme.textStyles.caption, color: theme.colors.highlight },
 });

@@ -42,6 +42,10 @@ export const keychainService = {
 
       if (result && result.password) {
         const credentials = JSON.parse(result.password) as KeychainCredentials;
+        if (typeof credentials.token !== 'string' || !credentials.token.trim() || !credentials.user) {
+          console.warn('[Keychain] Saved session is incomplete; please sign in again.');
+          return null;
+        }
         console.log('[Keychain] Credentials retrieved from secure storage');
         return credentials;
       }

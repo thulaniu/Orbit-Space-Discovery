@@ -27,8 +27,9 @@ import {
   RegisterFormData,
 } from '../../../services/api/authValidation';
 import { theme } from '../../../theme';
+import { AuthStackParamList } from '../../../navigation/types';
 
-type Props = NativeStackScreenProps<any, 'Register'>;
+type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -67,7 +68,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
       // Show success message
       Alert.alert(
         'Registration Successful',
-        `Account created for ${data.firstName} ${data.lastName}.\n\nPlease log in with your credentials.`,
+        `Registration simulated for ${data.firstName} ${data.lastName}. DummyJSON does not save new accounts, so use an existing test account to sign in.`,
         [
           {
             text: 'Go to Login',

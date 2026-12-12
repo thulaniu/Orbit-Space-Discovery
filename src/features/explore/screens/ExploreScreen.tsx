@@ -1,195 +1,278 @@
-/**
- * Explore Screen - Browse and search space discoveries
- * Searchable articles and APOD with pagination
- */
-
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
+  AccessibilityInfo,
+  Animated,
   FlatList,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
   TextInput,
   TouchableOpacity,
-  RefreshControl,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, X } from 'react-native-feather';
-import { useSelector, useDispatch } from 'react-redux';
+import { useIsFocused } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useSelector, useDispatch } from 'react-redux';
 import { theme } from '../../../theme';
 import { DiscoveryItem, Favorite } from '../../../types';
-import { useGetArticlesQuery } from '../../../services/api/spaceflightNewsApi';
+import { ArticleCategory, useGetArticlesQuery } from '../../../services/api/spaceflightNewsApi';
 import { addFavorite, removeFavorite } from '../../../app/slices/favoritesSlice';
 import { LoadingState, ErrorState, EmptyState } from '../../../components/LoadingState';
 import { DiscoveryCard } from '../../../components/DiscoveryCard';
 import { RootState } from '../../../app/store';
+import { AppStackParamList } from '../../../navigation/types';
+import { confirmFavoriteRemoval } from '../../../utils/confirmFavoriteRemoval';
 
-type ExploreScreenProps = NativeStackScreenProps<any, 'ExploreScreen'>;
+type ExploreScreenProps = NativeStackScreenProps<AppStackParamList, 'ExploreScreen'>;
+type Criteria = { search: string; category: ArticleCategory; page: number };
+type PageCache = { key: string; pages: Record<number, DiscoveryItem[]> };
+
+const PAGE_SIZE = 20;
+const categories: { label: string; value: ArticleCategory }[] = [
+  { label: 'All', value: 'all' },
+  { label: 'Launches', value: 'launches' },
+  { label: 'Events', value: 'events' },
+  { label: 'Featured', value: 'featured' },
+];
 
 export const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
   const dispatch = useDispatch();
   const favorites = useSelector((state: RootState) => state.favorites.items);
-
+  const isFocused = useIsFocused();
   const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [criteria, setCriteria] = useState<Criteria>({ search: '', category: 'all', page: 1 });
+  const [cache, setCache] = useState<PageCache>({ key: '', pages: {} });
   const [refreshing, setRefreshing] = useState(false);
+  const loadingMore = useRef(false);
+  const fade = useRef(new Animated.Value(1)).current;
+  const filterKey = JSON.stringify([criteria.search, criteria.category]);
+  const queryArgs = {
+    limit: PAGE_SIZE,
+    search: criteria.search || undefined,
+    category: criteria.category,
+  };
+  const firstPageQuery = useGetArticlesQuery({ ...queryArgs, page: 1 });
+  const articlesQuery = useGetArticlesQuery({ ...queryArgs, page: criteria.page });
 
-  // Debounce search query
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-      setCurrentPage(1);
+      setCriteria((current) => current.search === searchQuery
+        ? current
+        : { ...current, search: searchQuery, page: 1 });
     }, 500);
-
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Fetch articles with search
-  const articlesQuery = useGetArticlesQuery({
-    page: currentPage,
-    limit: 20,
-    search: debouncedQuery || undefined,
-  });
+  useEffect(() => {
+    let active = true;
+    let animation: Animated.CompositeAnimation | undefined;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduceMotion) => {
+      if (active && !reduceMotion) {
+        fade.setValue(0);
+        animation = Animated.timing(fade, { toValue: 1, duration: 350, useNativeDriver: true });
+        animation.start();
+      }
+    }).catch((error: unknown) => {
+      console.warn('Could not check reduced motion setting:', error);
+    });
+    return () => {
+      active = false;
+      animation?.stop();
+    };
+  }, [fade]);
+
+  useEffect(() => {
+    loadingMore.current = false;
+  }, [filterKey, criteria.page]);
+
+  useEffect(() => {
+    if (!refreshing && articlesQuery.currentData) {
+      const pageData = articlesQuery.currentData;
+      setCache((previous) => ({
+        key: filterKey,
+        pages: {
+          ...(previous.key === filterKey ? previous.pages : {}),
+          [criteria.page]: pageData,
+        },
+      }));
+    }
+  }, [articlesQuery.currentData, criteria.page, filterKey, refreshing]);
+
+  const pages = cache.key === filterKey ? cache.pages : {};
+  const items = Object.keys(pages)
+    .map(Number)
+    .filter((page) => page <= criteria.page)
+    .sort((a, b) => a - b)
+    .flatMap((page) => pages[page])
+    .filter((item, index, all) => all.findIndex((entry) => entry.id === item.id) === index);
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
-    setCurrentPage(1);
+    setCriteria((current) => ({ ...current, page: 1 }));
     try {
-      await articlesQuery.refetch?.();
+      const result = await firstPageQuery.refetch();
+      if (result.data) {
+        const refreshedData = result.data;
+        setCache((previous) => previous.key === filterKey
+          ? { key: filterKey, pages: { 1: refreshedData } }
+          : previous);
+      }
     } finally {
       setRefreshing(false);
     }
-  }, [articlesQuery]);
+  }, [filterKey, firstPageQuery]);
 
-  const isFavorite = (itemId: string) => {
-    return favorites.some((fav) => fav.id === itemId);
-  };
+  const isFavorite = (itemId: string) => favorites.some((favorite) => favorite.id === itemId);
 
   const handleFavoritePress = (item: DiscoveryItem) => {
-    if (isFavorite(item.id)) {
-      dispatch(removeFavorite(item.id));
+    const saved = favorites.find((favorite) => favorite.id === item.id);
+    if (saved) {
+      confirmFavoriteRemoval(saved, () => dispatch(removeFavorite(item.id)));
     } else {
-      const favorite: Favorite = {
-        ...item,
-        savedAt: new Date().toISOString(),
-      };
+      const favorite: Favorite = { ...item, savedAt: new Date().toISOString() };
       dispatch(addFavorite({ favorite }));
     }
   };
 
   const handleDiscoveryPress = (item: DiscoveryItem) => {
-    navigation.navigate('DetailsScreen', {
-      itemId: item.id,
-      source: item.source,
-    });
-  };
-
-  const handleClearSearch = () => {
-    setSearchQuery('');
+    navigation.navigate('DetailsScreen', { itemId: item.id, source: item.source });
   };
 
   const handleLoadMore = () => {
-    if (!articlesQuery.isLoading && articlesQuery.data && articlesQuery.data.length > 0) {
-      setCurrentPage((prev) => prev + 1);
+    if (!loadingMore.current && !refreshing && !articlesQuery.isFetching && !articlesQuery.isError
+      && articlesQuery.currentData?.length === PAGE_SIZE) {
+      loadingMore.current = true;
+      setCriteria((current) => ({ ...current, page: current.page + 1 }));
     }
   };
 
   const renderHeader = () => (
-    <View style={styles.header}>
-      <Text style={styles.title}>Explore</Text>
-      <View style={styles.searchContainer}>
-        <Search size={18} color={theme.colors.gray500} style={styles.searchIcon} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search articles..."
-          placeholderTextColor={theme.colors.gray400}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={handleClearSearch} style={styles.clearButton}>
-            <X size={18} color={theme.colors.gray500} />
-          </TouchableOpacity>
-        )}
+    <Animated.View style={{ opacity: fade }}>
+      <View style={styles.header}>
+        <Text style={styles.eyebrow}>YOUR WINDOW TO THE UNIVERSE</Text>
+        <Text style={styles.title}>Explore Space</Text>
+        <Text style={styles.subtitle}>Discover the stories shaping our universe.</Text>
+        <View style={styles.searchContainer}>
+          <Search size={theme.iconSizes.medium} color={theme.colors.textSecondary} style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search space news..."
+            placeholderTextColor={theme.colors.textSecondary}
+            accessibilityLabel="Search articles"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              style={styles.clearButton}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+            >
+              <X size={theme.iconSizes.medium} color={theme.colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
-    </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+      >
+        {categories.map((category) => (
+          <TouchableOpacity
+            key={category.value}
+            style={[styles.chip, criteria.category === category.value && styles.chipSelected]}
+            onPress={() => setCriteria((current) => ({
+              ...current, category: category.value, page: 1,
+            }))}
+            accessibilityRole="button"
+            accessibilityLabel={`${category.label} category`}
+            accessibilityState={{ selected: criteria.category === category.value }}
+          >
+            <Text style={styles.chipText}>{category.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+      {items.length > 0 && (
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionEyebrow}>FROM THE FEED</Text>
+          <Text style={styles.sectionTitle}>Featured Discovery</Text>
+        </View>
+      )}
+    </Animated.View>
   );
 
-  const renderItem = ({ item }: { item: DiscoveryItem }) => (
+  const renderItem = ({ item, index }: { item: DiscoveryItem; index: number }) => (
     <View style={styles.cardContainer}>
+      {index === 1 && <Text style={styles.latestTitle}>Latest Discoveries</Text>}
       <DiscoveryCard
         item={item}
         onPress={() => handleDiscoveryPress(item)}
         onFavoritePress={handleFavoritePress}
         isFavorite={isFavorite(item.id)}
-        variant="full"
+        variant={index === 0 ? 'featured' : 'full'}
+        formatSummary
       />
     </View>
   );
 
   const renderEmpty = () => {
-    if (articlesQuery.isLoading) {
-      return <LoadingState message="Loading discoveries..." />;
+    if (articlesQuery.isFetching || articlesQuery.isLoading || refreshing) {
+      return <LoadingState dark message="Loading discoveries..." />;
     }
-
-    if (articlesQuery.error) {
-      return (
-        <ErrorState
-          message="Failed to load discoveries"
-          onRetry={() => articlesQuery.refetch?.()}
-        />
-      );
+    if (articlesQuery.isError) {
+      return <ErrorState dark message="Failed to load discoveries" onRetry={() => articlesQuery.refetch()} />;
     }
-
-    if (debouncedQuery) {
-      return (
-        <EmptyState
-          title="No results found"
-          message={`No articles match "${debouncedQuery}"`}
-        />
-      );
-    }
-
     return (
       <EmptyState
-        title="Start exploring"
-        message="Search for space news and discoveries"
+        dark
+        title="No discoveries found"
+        message={criteria.search
+          ? `No articles match "${criteria.search}" in this category.`
+          : 'Try another category or check back later.'}
       />
     );
   };
 
   const renderFooter = () => {
-    if (!articlesQuery.isLoading) {
-      return null;
+    if (items.length === 0) return null;
+    if (articlesQuery.isError) {
+      return <ErrorState dark message="Failed to load discoveries" onRetry={() => articlesQuery.refetch()} />;
     }
-    const data = articlesQuery.data || [];
-    if (data.length === 0) {
-      return null;
+    if (articlesQuery.isFetching && !refreshing) {
+      return <LoadingState dark message="Loading more..." />;
     }
-    return <LoadingState message="Loading more..." />;
+    return null;
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      {isFocused && <StatusBar barStyle="light-content" />}
       <FlatList
-        data={articlesQuery.data || []}
+        data={items}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={renderHeader}
+        ListHeaderComponent={renderHeader()}
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.3}
+        contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={theme.colors.primary}
+            tintColor={theme.colors.highlight}
+            colors={[theme.colors.primary]}
           />
         }
-        scrollEnabled={articlesQuery.data && articlesQuery.data.length > 0}
         showsVerticalScrollIndicator={false}
       />
     </SafeAreaView>
@@ -199,43 +282,83 @@ export const ExploreScreen: React.FC<ExploreScreenProps> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.white,
+    backgroundColor: theme.colors.background,
+  },
+  listContent: {
+    flexGrow: 1,
+    paddingBottom: theme.spacing.xl,
   },
   header: {
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.gray100,
+    paddingTop: theme.spacing.lg,
+  },
+  eyebrow: {
+    color: theme.colors.highlight,
+    fontSize: theme.typography.fontSizes.xs,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    marginBottom: theme.spacing.sm,
   },
   title: {
-    fontSize: theme.typography.fontSizes['2xl'],
-    fontWeight: 'bold' as const,
-    color: theme.colors.gray900,
-    marginBottom: theme.spacing.md,
+    ...theme.textStyles.screenTitle,
+    fontSize: theme.typography.fontSizes['3xl'],
+    lineHeight: 38,
+  },
+  subtitle: {
+    ...theme.textStyles.bodySecondary,
+    marginTop: theme.spacing.xs,
+    marginBottom: theme.spacing.lg,
   },
   searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.gray50,
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.gray200,
+    ...theme.componentStyles.searchBar,
+    minHeight: 56,
   },
   searchIcon: {
     marginRight: theme.spacing.sm,
   },
   searchInput: {
-    flex: 1,
-    paddingVertical: theme.spacing.md,
-    fontSize: theme.typography.fontSizes.base,
-    color: theme.colors.gray900,
+    ...theme.componentStyles.searchInput,
   },
   clearButton: {
-    padding: theme.spacing.sm,
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chips: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.lg,
+    gap: theme.spacing.sm,
+  },
+  chip: {
+    ...theme.componentStyles.chip,
+  },
+  chipSelected: {
+    ...theme.componentStyles.chipSelected,
+  },
+  chipText: {
+    ...theme.componentStyles.chipText,
+  },
+  sectionHeader: {
+    paddingHorizontal: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
+  },
+  sectionEyebrow: {
+    color: theme.colors.secondaryLight,
+    fontSize: theme.typography.fontSizes.xs,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: theme.spacing.xs,
+  },
+  sectionTitle: {
+    ...theme.textStyles.sectionTitle,
+  },
+  latestTitle: {
+    ...theme.textStyles.sectionTitle,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
   },
   cardContainer: {
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md / 2,
   },
 });

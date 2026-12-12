@@ -1,4 +1,63 @@
-import { transformArticleToDiscoveryItem } from '../../src/services/api/spaceflightNewsApi';
+import { configureStore } from '@reduxjs/toolkit';
+import { spaceflightNewsApi, transformArticleToDiscoveryItem } from '../../src/services/api/spaceflightNewsApi';
+
+it('fetches a discovery directly by its article ID', async () => {
+  jest.useFakeTimers();
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(JSON.stringify({ id: 12345, title: 'Archived story', published_at: '2024-01-15' }), {
+      status: 200, headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+  const store = configureStore({
+    reducer: { [spaceflightNewsApi.reducerPath]: spaceflightNewsApi.reducer },
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(spaceflightNewsApi.middleware),
+  });
+  try {
+    const result = await store.dispatch(spaceflightNewsApi.endpoints.getArticle.initiate('12345')).unwrap();
+    expect(result.id).toBe('12345');
+    expect(new URL((fetchMock.mock.calls[0][0] as Request).url).pathname).toBe('/v4/articles/12345/');
+  } finally {
+    store.dispatch(spaceflightNewsApi.util.resetApiState());
+    fetchMock.mockRestore();
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  }
+});
+
+it('combines category filters with search and pagination', async () => {
+  jest.useFakeTimers();
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    new Response(JSON.stringify({ results: [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+  const store = configureStore({
+    reducer: { [spaceflightNewsApi.reducerPath]: spaceflightNewsApi.reducer },
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(spaceflightNewsApi.middleware),
+  });
+  try {
+    for (const category of ['all', 'launches', 'events', 'featured'] as const) {
+      await store.dispatch(spaceflightNewsApi.endpoints.getArticles.initiate({
+        page: 2, limit: 20, search: 'moon', category,
+      })).unwrap();
+    }
+    const urls = fetchMock.mock.calls.map(([request]) => new URL((request as Request).url));
+    for (const url of urls) {
+      expect(url.searchParams.get('search')).toBe('moon');
+      expect(url.searchParams.get('offset')).toBe('20');
+    }
+    expect(urls[0].searchParams.has('has_launch')).toBe(false);
+    expect(urls[1].searchParams.get('has_launch')).toBe('true');
+    expect(urls[2].searchParams.get('has_event')).toBe('true');
+    expect(urls[3].searchParams.get('is_featured')).toBe('true');
+  } finally {
+    store.dispatch(spaceflightNewsApi.util.resetApiState());
+    fetchMock.mockRestore();
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  }
+});
 
 describe('Spaceflight News API - Response Transformation', () => {
   describe('transformArticleToDiscoveryItem', () => {

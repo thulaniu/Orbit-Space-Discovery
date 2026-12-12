@@ -130,15 +130,15 @@ npm start
 npx react-native run-android
 ```
 
-**After build completes, configure adb for custom Metro port:**
-```bash
-# If using custom port (e.g., 8088), configure adb reverse
-/home/thulani/Android/Sdk/platform-tools/adb reverse tcp:8088 tcp:8088
-
-# Then reload the app (press R twice in emulator, or restart it)
-/home/thulani/Android/Sdk/platform-tools/adb shell am force-stop com.orbit
-/home/thulani/Android/Sdk/platform-tools/adb shell am start -n com.orbit/.MainActivity
-```
+**For Metro on port 8088**, configure the Android emulator's app:
+1. Open the React Native developer menu (`adb shell input keyevent 82`).
+2. Select **Settings** → **Debug server host & port for device**.
+3. Enter `10.0.2.2:8088` and select **OK**. `10.0.2.2` is the Android emulator's address for the host computer.
+4. Restart Orbit so the setting takes effect:
+   ```bash
+   /home/thulani/Android/Sdk/platform-tools/adb shell am force-stop com.orbit
+   /home/thulani/Android/Sdk/platform-tools/adb shell am start -n com.orbit/.MainActivity
+   ```
 
 **What happens:**
 1. Downloads Android SDK components (if first time)
@@ -537,24 +537,9 @@ npm start -- --port 8088
 npx react-native run-android
 ```
 
-React Native automatically detects the custom port. All features work identically.
-
-**After running on custom port, you must configure adb to reverse the port:**
-```bash
-# Configure port reverse (replace 8088 with your custom port)
-/home/thulani/Android/Sdk/platform-tools/adb reverse tcp:8088 tcp:8088
-
-# Reload the app - press R twice in emulator
-# OR restart the app:
-/home/thulani/Android/Sdk/platform-tools/adb shell am force-stop com.orbit
-/home/thulani/Android/Sdk/platform-tools/adb shell am start -n com.orbit/.MainActivity
-```
-
-If you want to free port 8081:
-```bash
-docker stop $(docker ps -q)   # Stop all Docker containers
-npm start                      # Uses default port 8081
-```
+Starting Metro on a custom port does not automatically change the app's server address.
+Set the emulator's debug server to `10.0.2.2:8088` as described in section 2.3.
+There is no need to stop your Docker containers.
 
 ### Problem: "Unable to load script" error on emulator
 
@@ -566,20 +551,19 @@ This happens when the emulator can't connect to Metro on the custom port.
    lsof -i :8088
    ```
 
-2. Configure adb port reverse:
+2. Check Metro's status:
    ```bash
-   /home/thulani/Android/Sdk/platform-tools/adb reverse tcp:8088 tcp:8088
+   curl http://localhost:8088/status
    ```
+   A running Metro server responds with `packager-status:running`.
 
-3. Reload the app:
+3. Set the emulator's debug server to `10.0.2.2:8088` using section 2.3, then restart Orbit:
    ```bash
-   # Option A: Press R twice in emulator terminal (fastest)
-   # Option B: Restart the app
    /home/thulani/Android/Sdk/platform-tools/adb shell am force-stop com.orbit
    /home/thulani/Android/Sdk/platform-tools/adb shell am start -n com.orbit/.MainActivity
    ```
 
-The app should now load and show the Orbit home screen.
+If the error persists, inspect the Metro terminal and Android logs for bundle or connection errors.
 
 ### Problem: Android build fails
 

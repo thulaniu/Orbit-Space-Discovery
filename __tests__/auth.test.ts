@@ -161,42 +161,33 @@ describe('Authentication Tests', () => {
   // =====================================================
 
   describe('DummyJSON API - Login', () => {
-    test('should login successfully with valid test user credentials', async () => {
-      // Using a known DummyJSON test user
-      try {
-        const response = await loginWithDummyJSON('emilys', 'emilypass');
+    afterEach(() => jest.restoreAllMocks());
 
-        // Verify response structure
-        expect(response).toHaveProperty('id');
-        expect(response).toHaveProperty('username');
-        expect(response).toHaveProperty('token');
-        expect(response).toHaveProperty('email');
-        expect(response).toHaveProperty('firstName');
-        expect(response).toHaveProperty('lastName');
-
-        // Verify values
-        expect(response.username).toBe('emilys');
-        expect(response.firstName).toBe('Emily');
-        expect(response.token).toBeTruthy();
-        expect(typeof response.token).toBe('string');
-      } catch (error) {
-        // If network call fails, that's acceptable in test environment
-        // The important thing is that the function signature works
-        expect(error).toBeInstanceOf(Error);
-      }
+    test('returns the access token from a successful DummyJSON login', async () => {
+      const body = { id: 1, username: 'testuser', email: 'test@example.com',
+        firstName: 'Test', lastName: 'User', accessToken: 'access-token' };
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true, json: async () => body,
+      } as Response);
+      await expect(loginWithDummyJSON('testuser', 'password')).resolves.toEqual(body);
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        'https://dummyjson.com/auth/login',
+        expect.objectContaining({ method: 'POST' }),
+      );
     });
 
     test('should reject login with invalid credentials', async () => {
-      try {
-        await loginWithDummyJSON('invaliduser', 'wrongpassword');
-        // If it somehow succeeds, fail the test
-        fail('Should have thrown an error for invalid credentials');
-      } catch (error) {
-        // Expected behavior: throw error on invalid login
-        expect(error).toBeInstanceOf(Error);
-        const message = error instanceof Error ? error.message : '';
-        expect(message.toLowerCase()).toContain('invalid');
-      }
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: false, json: async () => ({ message: 'Invalid credentials' }),
+      } as Response);
+      await expect(loginWithDummyJSON('invaliduser', 'wrongpassword')).rejects.toThrow('Invalid credentials');
+    });
+
+    test('rejects a successful response without an access token', async () => {
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true, json: async () => ({ username: 'testuser' }),
+      } as Response);
+      await expect(loginWithDummyJSON('testuser', 'password')).rejects.toThrow('access token');
     });
   });
 
@@ -321,6 +312,18 @@ describe('Authentication Tests', () => {
       const result = await keychainService.getCredentials();
 
       expect(result).toBeNull();
+    });
+
+    test('does not restore a saved session without an access token', async () => {
+      const mockKeychain = require('react-native-keychain');
+      mockKeychain.getGenericPassword.mockResolvedValue({
+        username: 'testuser',
+        password: JSON.stringify({ user: { username: 'testuser' } }),
+      });
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      await expect(keychainService.getCredentials()).resolves.toBeNull();
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
     });
   });
 

@@ -13,6 +13,8 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { DiscoveryItem } from '../../types';
 
+export type ArticleCategory = 'all' | 'launches' | 'events' | 'featured';
+
 /**
  * Transform Spaceflight News API article to normalized DiscoveryItem model
  */
@@ -40,9 +42,9 @@ export const spaceflightNewsApi = createApi({
      */
     getArticles: builder.query<
       DiscoveryItem[],
-      { page?: number; limit?: number; search?: string }
+      { page?: number; limit?: number; search?: string; category?: ArticleCategory }
     >({
-      query: ({ page = 1, limit = 10, search }) => {
+      query: ({ page = 1, limit = 10, search, category = 'all' }) => {
         const offset = (page - 1) * limit;
         return {
           url: '/articles',
@@ -50,6 +52,9 @@ export const spaceflightNewsApi = createApi({
             limit,
             offset,
             ...(search && { search }),
+            ...(category === 'launches' && { has_launch: true }),
+            ...(category === 'events' && { has_event: true }),
+            ...(category === 'featured' && { is_featured: true }),
           },
         };
       },
@@ -65,6 +70,11 @@ export const spaceflightNewsApi = createApi({
           throw new Error('Failed to parse Spaceflight News response');
         }
       },
+    }),
+
+    getArticle: builder.query<DiscoveryItem, string>({
+      query: (id) => `/articles/${encodeURIComponent(id)}/`,
+      transformResponse: transformArticleToDiscoveryItem,
     }),
 
     /**
@@ -90,4 +100,4 @@ export const spaceflightNewsApi = createApi({
   }),
 });
 
-export const { useGetArticlesQuery, useGetFeaturedArticlesQuery } = spaceflightNewsApi;
+export const { useGetArticlesQuery, useGetArticleQuery, useGetFeaturedArticlesQuery } = spaceflightNewsApi;

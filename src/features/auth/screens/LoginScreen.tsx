@@ -27,10 +27,11 @@ import { loginWithDummyJSON } from '../../../services/api/authApi';
 import { loginSchema, LoginFormData } from '../../../services/api/authValidation';
 import { theme } from '../../../theme';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { AuthStackParamList } from '../../../navigation/types';
 
-type Props = NativeStackScreenProps<any, 'Login'>;
+type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
-export const LoginScreen: React.FC<Props> = ({ navigation: _navigation }) => {
+export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const dispatch = useAppDispatch();
   const [showTestUsers, setShowTestUsers] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -65,11 +66,8 @@ export const LoginScreen: React.FC<Props> = ({ navigation: _navigation }) => {
         lastName: response.lastName,
       };
 
-      // Save to Redux
-      dispatch(loginSuccess({ user, token: response.token }));
-
-      // Save to Keychain (secure storage)
-      await keychainService.saveCredentials({ user, token: response.token });
+      await keychainService.saveCredentials({ user, token: response.accessToken });
+      dispatch(loginSuccess({ user, token: response.accessToken }));
 
       // Clear form
       reset();
@@ -170,6 +168,8 @@ export const LoginScreen: React.FC<Props> = ({ navigation: _navigation }) => {
               ]}
               onPress={handleLoginPress}
               disabled={isLoading}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in"
             >
               {isLoading ? (
                 <ActivityIndicator color={theme.colors.white} />
@@ -178,6 +178,15 @@ export const LoginScreen: React.FC<Props> = ({ navigation: _navigation }) => {
               )}
             </TouchableOpacity>
           </View>
+
+          <TouchableOpacity
+            style={styles.registerLink}
+            onPress={() => navigation.navigate('Register')}
+            accessibilityRole="button"
+            accessibilityLabel="Create an account"
+          >
+            <Text style={styles.registerLinkText}>New to Orbit? Create an account</Text>
+          </TouchableOpacity>
 
           {/* Test Users Section */}
           <View style={styles.divider}>
@@ -317,6 +326,16 @@ const styles = StyleSheet.create({
     color: theme.colors.white,
     fontSize: theme.typography.fontSizes.base,
     fontWeight: '600' as const,
+  },
+  registerLink: {
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  registerLinkText: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: '600',
   },
   divider: {
     flexDirection: 'row',

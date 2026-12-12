@@ -17,7 +17,7 @@ export interface DummyJSONLoginResponse {
   lastName: string;
   gender: string;
   image: string;
-  token: string;
+  accessToken: string;
   refreshToken: string;
 }
 
@@ -48,12 +48,12 @@ export interface DummyJSONAddUserResponse {
  * Login with DummyJSON API
  * @param username - User's username
  * @param password - User's password
- * @returns Login response with token
+ * @returns Login response with an access token
  * @throws Error if login fails
  *
  * @example
  * const response = await loginWithDummyJSON('emilys', 'emilypass');
- * // response.token is the auth token
+ * // response.accessToken is the auth token
  */
 export async function loginWithDummyJSON(
   username: string,
@@ -75,6 +75,9 @@ export async function loginWithDummyJSON(
     }
 
     const data: DummyJSONLoginResponse = await response.json();
+    if (typeof data.accessToken !== 'string' || !data.accessToken.trim()) {
+      throw new Error('Login response did not include an access token');
+    }
     return data;
   } catch (error) {
     if (error instanceof Error) {
@@ -87,8 +90,7 @@ export async function loginWithDummyJSON(
 /**
  * Register (simulate) a new user with DummyJSON
  * Note: DummyJSON's /users/add endpoint creates a user but doesn't
- * authenticate it. For this app, we show a message that the user
- * should log in with the same credentials.
+ * authenticate or persist it. The app directs the user to an existing test account.
  *
  * @param userData - User registration data
  * @returns Created user data (without token)

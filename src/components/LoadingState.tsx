@@ -17,16 +17,18 @@ import { theme } from '../theme';
 interface LoadingStateProps {
   style?: ViewStyle;
   message?: string;
+  dark?: boolean;
 }
 
 export const LoadingState: React.FC<LoadingStateProps> = ({
   style,
   message = 'Loading...',
+  dark = false,
 }) => {
   return (
     <View style={[styles.container, style]}>
       <ActivityIndicator size="large" color={theme.colors.primary} />
-      <Text style={styles.message}>{message}</Text>
+      <Text style={[styles.message, dark && styles.darkMessage]}>{message}</Text>
     </View>
   );
 };
@@ -35,17 +37,19 @@ interface EmptyStateProps {
   title: string;
   message: string;
   style?: ViewStyle;
+  dark?: boolean;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
   title,
   message,
   style,
+  dark = false,
 }) => {
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyMessage}>{message}</Text>
+      <Text style={[styles.emptyTitle, dark && styles.darkTitle]}>{title}</Text>
+      <Text style={[styles.emptyMessage, dark && styles.darkMessage]}>{message}</Text>
     </View>
   );
 };
@@ -55,6 +59,7 @@ interface ErrorStateProps {
   message: string;
   onRetry?: () => void;
   style?: ViewStyle;
+  dark?: boolean;
 }
 
 export const ErrorState: React.FC<ErrorStateProps> = ({
@@ -62,14 +67,20 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   message,
   onRetry,
   style,
+  dark = false,
 }) => {
   return (
     <View style={[styles.container, style]}>
-      <AlertCircle size={48} color={theme.colors.error} />
+      <AlertCircle size={theme.iconSizes.display} color={theme.colors.error} />
       <Text style={styles.errorTitle}>{title}</Text>
-      <Text style={styles.errorMessage}>{message}</Text>
+      <Text style={[styles.errorMessage, dark && styles.darkMessage]}>{message}</Text>
       {onRetry && (
-        <TouchableOpacity style={styles.retryButton} onPress={onRetry}>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={onRetry}
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+        >
           <Text style={styles.retryButtonText}>Try Again</Text>
         </TouchableOpacity>
       )}
@@ -118,15 +129,17 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   retryButton: {
+    ...theme.componentStyles.button,
+    ...theme.componentStyles.buttonPrimary,
     marginTop: theme.spacing.md,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
   },
   retryButtonText: {
-    color: theme.colors.white,
-    fontWeight: '600' as const,
-    fontSize: theme.typography.fontSizes.base,
+    ...theme.componentStyles.buttonText,
+  },
+  darkTitle: {
+    color: theme.colors.textPrimary,
+  },
+  darkMessage: {
+    color: theme.colors.textSecondary,
   },
 });

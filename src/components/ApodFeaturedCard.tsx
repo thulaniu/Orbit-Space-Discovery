@@ -7,14 +7,15 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Image,
   ViewStyle,
   Pressable,
+  GestureResponderEvent,
 } from 'react-native';
-import { Heart } from 'react-native-feather';
+import { ArrowRight, Heart } from 'react-native-feather';
 import { theme } from '../theme';
 import { DiscoveryItem } from '../types';
+import { htmlToText } from '../utils/htmlText';
 
 interface ApodFeaturedCardProps {
   item: DiscoveryItem;
@@ -31,102 +32,108 @@ export const ApodFeaturedCard: React.FC<ApodFeaturedCardProps> = ({
   isFavorite = false,
   style,
 }) => {
-  const handleFavoritePress = (e: any) => {
+  const handleFavoritePress = (e: GestureResponderEvent) => {
     e.stopPropagation();
     onFavoritePress?.(item);
   };
 
   return (
-    <TouchableOpacity
-      style={[styles.container, style]}
-      onPress={onPress}
-      activeOpacity={0.8}
-    >
-      {item.imageUrl ? (
-        <Image
-          source={{ uri: item.imageUrl }}
-          style={styles.image}
-        />
-      ) : (
-        <View style={styles.imagePlaceholder} />
-      )}
+    <View style={[styles.container, style]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`View details for ${item.title}`}
+        style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
+      >
+        {item.imageUrl && (
+          <Image
+            source={{ uri: item.imageUrl }}
+            style={styles.image}
+            accessible={false}
+          />
+        )}
 
-      <View style={styles.overlay} />
+        <View style={styles.overlay} pointerEvents="none" />
 
-      <View style={styles.content}>
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>Today's APOD</Text>
-        </View>
-
-        <Text style={styles.title} numberOfLines={3}>
-          {item.title}
-        </Text>
-
-        <Text style={styles.explanation} numberOfLines={4}>
-          {item.summary}
-        </Text>
-
-        <View style={styles.footer}>
-          <View style={styles.creditContainer}>
-            {item.credit && (
-              <Text style={styles.credit} numberOfLines={1}>
-                © {item.credit}
-              </Text>
-            )}
-            <Text style={styles.date}>
-              {new Date(item.publishedAt).toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-              })}
-            </Text>
+        <View style={styles.content}>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>Today's APOD</Text>
           </View>
 
-          {onFavoritePress && (
-            <Pressable
-              style={styles.favoriteButton}
-              onPress={handleFavoritePress}
-            >
-              <Heart
-                size={24}
-                color={isFavorite ? theme.colors.error : theme.colors.white}
-                fill={isFavorite ? theme.colors.error : 'none'}
-              />
-            </Pressable>
-          )}
+          <Text style={styles.title} numberOfLines={3}>
+            {item.title}
+          </Text>
+
+          <Text style={styles.explanation} numberOfLines={4}>
+            {htmlToText(item.summary)}
+          </Text>
+
+          <View style={styles.footer}>
+            <View style={styles.creditContainer}>
+              {item.credit && (
+                <Text style={styles.credit} numberOfLines={1}>
+                  © {item.credit}
+                </Text>
+              )}
+              <Text style={styles.date}>
+                {new Date(item.publishedAt).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.detailsAction}>
+            <Text style={styles.detailsText}>View details</Text>
+            <ArrowRight size={theme.iconSizes.small} color={theme.colors.textPrimary} />
+          </View>
         </View>
-      </View>
-    </TouchableOpacity>
+      </Pressable>
+      {onFavoritePress && (
+        <Pressable
+          style={styles.favoriteButton}
+          onPress={handleFavoritePress}
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          accessibilityState={{ selected: isFavorite }}
+          hitSlop={8}
+        >
+          <Heart
+            size={theme.iconSizes.large}
+            color={isFavorite ? theme.colors.error : theme.colors.white}
+            fill={isFavorite ? theme.colors.error : 'none'}
+          />
+        </Pressable>
+      )}
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    height: 350,
-    backgroundColor: theme.colors.gray900,
-    borderRadius: theme.borderRadius.lg,
-    overflow: 'hidden',
-    marginBottom: theme.spacing.lg,
+    ...theme.componentStyles.card,
+    borderRadius: theme.borderRadius.xl,
     ...theme.shadows.lg,
   },
-  image: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: theme.colors.gray700,
+  pressable: {
+    minHeight: 400,
+    justifyContent: 'flex-end',
   },
-  imagePlaceholder: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: theme.colors.gray700,
+  pressed: {
+    opacity: 0.88,
+  },
+  image: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: theme.colors.backgroundSecondary,
   },
   overlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
   content: {
-    ...StyleSheet.absoluteFill,
     padding: theme.spacing.lg,
-    justifyContent: 'flex-end',
+    paddingTop: 140,
   },
   badge: {
     alignSelf: 'flex-start',
@@ -134,7 +141,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.borderRadius.sm,
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
   },
   badgeText: {
     fontSize: theme.typography.fontSizes.xs,
@@ -143,11 +150,8 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase' as const,
   },
   title: {
-    fontSize: theme.typography.fontSizes['2xl'],
-    fontWeight: 'bold' as const,
-    color: theme.colors.white,
+    ...theme.textStyles.screenTitle,
     marginBottom: theme.spacing.md,
-    lineHeight: theme.typography.lineHeights.snug,
   },
   explanation: {
     fontSize: theme.typography.fontSizes.sm,
@@ -177,7 +181,30 @@ const styles = StyleSheet.create({
     color: theme.colors.gray300,
   },
   favoriteButton: {
-    padding: theme.spacing.sm,
-    marginLeft: theme.spacing.md,
+    position: 'absolute',
+    top: theme.spacing.md,
+    right: theme.spacing.md,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(8, 13, 27, 0.75)',
+    borderRadius: theme.borderRadius.full,
+  },
+  detailsAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+  },
+  detailsText: {
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
   },
 });

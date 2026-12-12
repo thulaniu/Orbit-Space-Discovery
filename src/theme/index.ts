@@ -1,10 +1,16 @@
-/**
- * Theme tokens - Design system configuration
- */
+import { StyleSheet } from 'react-native';
 
 export const colors = {
+  background: '#080D1B',
+  backgroundSecondary: '#10182A',
+  card: '#141D32',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#A7B0C0',
+  border: '#2A3650',
+  highlight: '#38BDF8',
+
   // Primary
-  primary: '#1E40AF', // Deep blue
+  primary: '#3867FF',
   primaryLight: '#3B82F6',
   primaryDark: '#1E3A8A',
 
@@ -14,7 +20,7 @@ export const colors = {
   secondaryDark: '#6D28D9',
 
   // Accent
-  accent: '#F97316', // Orange
+  accent: '#38BDF8',
 
   // Neutral
   white: '#FFFFFF',
@@ -37,7 +43,7 @@ export const colors = {
   info: '#0EA5E9',
 
   // Gradients (as strings for quick reference)
-  gradientPrimary: 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)',
+  gradientPrimary: 'linear-gradient(135deg, #3867FF 0%, #3B82F6 100%)',
   gradientSecondary: 'linear-gradient(135deg, #8B5CF6 0%, #A78BFA 100%)',
 };
 
@@ -74,11 +80,12 @@ export const typography = {
     black: 900,
   } as const,
   lineHeights: {
-    tight: 1.2,
-    snug: 1.375,
-    normal: 1.5,
-    relaxed: 1.625,
-    loose: 2,
+    tight: 18,
+    snug: 20,
+    normal: 22,
+    relaxed: 24,
+    loose: 28,
+    title: 32,
   },
 };
 
@@ -130,6 +137,119 @@ export const breakpoints = {
   xl: 1280,
 };
 
+export const iconSizes = {
+  small: 16,
+  medium: 20,
+  large: 24,
+  display: 48,
+};
+
+export const textStyles = StyleSheet.create({
+  screenTitle: {
+    fontSize: typography.fontSizes['2xl'],
+    lineHeight: typography.lineHeights.title,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  sectionTitle: {
+    fontSize: typography.fontSizes.xl,
+    lineHeight: typography.lineHeights.loose,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  body: {
+    fontSize: typography.fontSizes.base,
+    lineHeight: typography.lineHeights.relaxed,
+    color: colors.textPrimary,
+  },
+  bodySecondary: {
+    fontSize: typography.fontSizes.sm,
+    lineHeight: typography.lineHeights.snug,
+    color: colors.textSecondary,
+  },
+  caption: {
+    fontSize: typography.fontSizes.xs,
+    lineHeight: typography.lineHeights.tight,
+    color: colors.textSecondary,
+  },
+});
+
+export const componentStyles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
+    ...shadows.md,
+  },
+  button: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.md,
+  },
+  buttonPrimary: {
+    backgroundColor: colors.primary,
+  },
+  buttonSecondary: {
+    backgroundColor: colors.backgroundSecondary,
+    borderColor: colors.border,
+    borderWidth: 1,
+  },
+  buttonText: {
+    color: colors.textPrimary,
+    fontSize: typography.fontSizes.base,
+    lineHeight: typography.lineHeights.normal,
+    fontWeight: '600',
+  },
+  searchBar: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.backgroundSecondary,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    fontSize: typography.fontSizes.base,
+    color: colors.textPrimary,
+  },
+  chip: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.full,
+    backgroundColor: colors.backgroundSecondary,
+    borderColor: colors.border,
+    borderWidth: 1,
+  },
+  chipSelected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    fontSize: typography.fontSizes.sm,
+    lineHeight: typography.lineHeights.snug,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  tabBar: {
+    backgroundColor: colors.backgroundSecondary,
+    borderTopColor: colors.border,
+  },
+  tabLabel: {
+    fontSize: typography.fontSizes.xs,
+    fontWeight: '500',
+  },
+});
+
 export const theme = {
   colors,
   spacing,
@@ -137,6 +257,9 @@ export const theme = {
   shadows,
   borderRadius,
   breakpoints,
+  iconSizes,
+  textStyles,
+  componentStyles,
 };
 
 export type Theme = typeof theme;

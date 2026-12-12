@@ -25,7 +25,7 @@ describe('NASA APOD API - Response Transformation', () => {
       expect(transformed.publishedAt).toBe('2024-01-15');
     });
 
-    it('should use url as fallback when hdurl is missing', () => {
+    it('should not use an article URL as an image when hdurl is missing', () => {
       const mockApodResponse = {
         date: '2024-01-15',
         title: 'The Orion Nebula',
@@ -36,7 +36,7 @@ describe('NASA APOD API - Response Transformation', () => {
 
       const transformed = transformApodToDiscoveryItem(mockApodResponse);
 
-      expect(transformed.imageUrl).toBe('https://apod.nasa.gov/apod/image/2401/orion_small.jpg');
+      expect(transformed.imageUrl).toBeUndefined();
     });
 
     it('should handle missing optional fields with defaults', () => {
@@ -99,7 +99,7 @@ describe('NASA APOD API - Response Transformation', () => {
         date: '2024-01-15',
         title: 'The Orion Nebula',
         explanation: 'A beautiful emission nebula.',
-        url: 'https://apod.nasa.gov/apod/image/2401/orion_hd.jpg',
+        hdurl: 'https://apod.nasa.gov/apod/image/2401/orion_hd.jpg',
         copyright: '© NASA/ESA',
         media_type: 'image',
       };
@@ -150,18 +150,19 @@ describe('NASA APOD API - Response Transformation', () => {
   });
 
   describe('URL Handling', () => {
-    it('should always set url to apod.nasa.gov', () => {
+    it('should use the article permalink', () => {
       const mockApodResponse = {
         date: '2024-01-15',
         title: 'Test',
         explanation: 'Test explanation',
         url: 'https://apod.nasa.gov/apod/image/test.jpg',
+        permalink: 'https://science.nasa.gov/image-article/test/',
         media_type: 'image',
       };
 
       const transformed = transformApodToDiscoveryItem(mockApodResponse);
 
-      expect(transformed.url).toBe('https://apod.nasa.gov/');
+      expect(transformed.url).toBe('https://science.nasa.gov/image-article/test/');
     });
   });
 });

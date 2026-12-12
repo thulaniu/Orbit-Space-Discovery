@@ -3,37 +3,48 @@
  * Placeholder implementation - will be replaced with @react-native-async-storage/async-storage
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Favorite, PreferencesState } from '../../types';
+import { removeOwnedPhoto } from './photoStorage';
+
+const FAVORITES_STORAGE_KEY = 'orbit_favorites';
+let pendingFavoritesWrite: Promise<void> = Promise.resolve();
 
 export const asyncStorageService = {
   /**
    * Save favorites to AsyncStorage
    */
   async saveFavorites(favorites: Favorite[]): Promise<void> {
-    try {
-      // TODO: Implement with AsyncStorage
-      // await AsyncStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(favorites));
-      console.log('[AsyncStorage] Favorites saved (MOCK):', favorites.length);
-    } catch (error) {
-      console.error('[AsyncStorage] Save favorites failed:', error);
-      throw error;
-    }
+    const data = JSON.stringify(favorites);
+    pendingFavoritesWrite = pendingFavoritesWrite.catch(() => undefined)
+      .then(async () => {
+        const previousData = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
+        const previous: Favorite[] = previousData ? JSON.parse(previousData) : [];
+        await AsyncStorage.setItem(FAVORITES_STORAGE_KEY, data);
+        const currentPhotos = new Set(favorites.flatMap((favorite) => favorite.photoUrls || []));
+        const removedPhotos = new Set(previous.flatMap((favorite) => favorite.photoUrls || [])
+          .filter((uri) => !currentPhotos.has(uri)));
+        for (const uri of removedPhotos) {
+          try {
+            await removeOwnedPhoto(uri);
+          } catch (error) {
+            console.warn('[Storage] Failed to remove an unused photo:', error);
+          }
+        }
+      });
+    return pendingFavoritesWrite;
   },
 
   /**
    * Load favorites from AsyncStorage
    */
   async getFavorites(): Promise<Favorite[]> {
-    try {
-      // TODO: Implement with AsyncStorage
-      // const data = await AsyncStorage.getItem(STORAGE_KEYS.FAVORITES);
-      // return data ? JSON.parse(data) : [];
-      console.log('[AsyncStorage] Favorites loaded (MOCK)');
-      return [];
-    } catch (error) {
-      console.error('[AsyncStorage] Get favorites failed:', error);
-      return [];
-    }
+    await pendingFavoritesWrite;
+    const data = await AsyncStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (data === null) return [];
+    const parsed: unknown = JSON.parse(data);
+    if (!Array.isArray(parsed)) throw new Error('Invalid saved favorites');
+    return parsed as Favorite[];
   },
 
   /**

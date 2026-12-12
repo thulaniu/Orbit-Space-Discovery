@@ -7,15 +7,28 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Compass, Heart, Home, MessageCircle, User } from 'react-native-feather';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { ExploreScreen } from '../features/explore/screens/ExploreScreen';
 import { FavoritesScreen } from '../features/favorites/screens/FavoritesScreen';
 import { ChatScreen } from '../features/chat/screens/ChatScreen';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
 import { DetailsScreen } from '../features/discovery/screens/DetailsScreen';
+import { theme } from '../theme';
+import { AppStackParamList, MainTabParamList } from './types';
 
-const Stack = createNativeStackNavigator();
-const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator<AppStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
+const createTabIcon = (Icon: typeof Home) => ({ color }: { color: string }) => (
+  <Icon size={theme.iconSizes.large} color={color} />
+);
+const tabIcons: Record<string, ReturnType<typeof createTabIcon> | undefined> = {
+  HomeStack: createTabIcon(Home),
+  ExploreStack: createTabIcon(Compass),
+  FavoritesStack: createTabIcon(Heart),
+  ChatStack: createTabIcon(MessageCircle),
+  ProfileStack: createTabIcon(User),
+};
 
 const HomeStack = () => {
   return (
@@ -102,11 +115,14 @@ const ProfileStack = () => {
 export const AppNavigator = () => {
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#1E40AF',
-        tabBarInactiveTintColor: '#9CA3AF',
-      }}
+        tabBarActiveTintColor: theme.colors.highlight,
+        tabBarInactiveTintColor: theme.colors.textSecondary,
+        tabBarStyle: theme.componentStyles.tabBar,
+        tabBarLabelStyle: theme.componentStyles.tabLabel,
+        tabBarIcon: tabIcons[route.name],
+      })}
     >
       <Tab.Screen
         name="HomeStack"

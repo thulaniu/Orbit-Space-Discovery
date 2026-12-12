@@ -23,9 +23,10 @@ interface NoteEditorProps {
   onCancel: () => void;
   visible: boolean;
   favoriteTitle?: string;
+  dark?: boolean;
 }
 
-const MAX_NOTE_LENGTH = 500;
+export const MAX_NOTE_LENGTH = 500;
 
 export const NoteEditor: React.FC<NoteEditorProps> = ({
   initialNote = '',
@@ -33,6 +34,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
   onCancel,
   visible,
   favoriteTitle = 'Discovery',
+  dark = false,
 }) => {
   const [note, setNote] = useState(initialNote);
   const [charCount, setCharCount] = useState(initialNote.length);
@@ -53,7 +55,8 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     onSave(note.trim());
   };
 
-  const isValid = note.trim().length > 0 && note.trim().length <= MAX_NOTE_LENGTH;
+  const isValid = (note.trim().length > 0 || initialNote.trim().length > 0)
+    && note.trim().length <= MAX_NOTE_LENGTH;
 
   return (
     <Modal
@@ -67,22 +70,22 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.overlay} />
-        <View style={styles.modal}>
+        <View style={[styles.modal, dark && styles.darkModal]}>
           <View style={styles.header}>
-            <Text style={styles.title}>Edit Note</Text>
-            <TouchableOpacity onPress={onCancel}>
-              <X size={24} color={theme.colors.gray900} />
+            <Text style={[styles.title, dark && styles.darkTitle]}>Edit Note</Text>
+            <TouchableOpacity onPress={onCancel} accessibilityRole="button" accessibilityLabel="Close note editor">
+              <X size={24} color={dark ? theme.colors.textPrimary : theme.colors.gray900} />
             </TouchableOpacity>
           </View>
 
           <View style={styles.subtitle}>
-            <Text style={styles.subtitleText}>
-              Add a personal note to "{favoriteTitle.substring(0, 40)}..."
+            <Text style={[styles.subtitleText, dark && styles.darkSubtitle]}>
+              Add a personal note to "{favoriteTitle.length > 40 ? `${favoriteTitle.substring(0, 40)}...` : favoriteTitle}"
             </Text>
           </View>
 
           <TextInput
-            style={styles.textInput}
+            style={[styles.textInput, dark && styles.darkInput]}
             placeholder="Write your note here..."
             placeholderTextColor={theme.colors.gray400}
             value={note}
@@ -91,12 +94,14 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
             numberOfLines={8}
             maxLength={MAX_NOTE_LENGTH}
             textAlignVertical="top"
+            accessibilityLabel="Personal note"
           />
 
           <View style={styles.charCountContainer}>
             <Text
               style={[
                 styles.charCount,
+                dark && styles.darkSubtitle,
                 charCount === MAX_NOTE_LENGTH && styles.charCountMax,
               ]}
             >
@@ -106,15 +111,18 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
           <View style={styles.actions}>
             <TouchableOpacity
-              style={[styles.button, styles.cancelButton]}
+              style={[styles.button, styles.cancelButton, dark && styles.darkCancelButton]}
               onPress={onCancel}
+              accessibilityRole="button"
             >
-              <Text style={styles.cancelButtonText}>Cancel</Text>
+              <Text style={[styles.cancelButtonText, dark && styles.darkTitle]}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.button, styles.saveButton, !isValid && styles.saveButtonDisabled]}
               onPress={handleSave}
               disabled={!isValid}
+              accessibilityRole="button"
+              accessibilityLabel={initialNote ? 'Update note' : 'Add note'}
             >
               <Text style={styles.saveButtonText}>
                 {initialNote ? 'Update' : 'Add'} Note
@@ -193,10 +201,8 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   button: {
+    ...theme.componentStyles.button,
     flex: 1,
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    alignItems: 'center',
   },
   cancelButton: {
     borderWidth: 1,
@@ -209,14 +215,30 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSizes.base,
   },
   saveButton: {
-    backgroundColor: theme.colors.primary,
+    ...theme.componentStyles.buttonPrimary,
   },
   saveButtonDisabled: {
     backgroundColor: theme.colors.gray300,
   },
   saveButtonText: {
-    color: theme.colors.white,
-    fontWeight: '600' as const,
-    fontSize: theme.typography.fontSizes.base,
+    ...theme.componentStyles.buttonText,
+  },
+  darkModal: {
+    backgroundColor: theme.colors.card,
+  },
+  darkTitle: {
+    color: theme.colors.textPrimary,
+  },
+  darkSubtitle: {
+    color: theme.colors.textSecondary,
+  },
+  darkInput: {
+    backgroundColor: theme.colors.backgroundSecondary,
+    borderColor: theme.colors.border,
+    color: theme.colors.textPrimary,
+  },
+  darkCancelButton: {
+    backgroundColor: theme.colors.backgroundSecondary,
+    borderColor: theme.colors.border,
   },
 });
