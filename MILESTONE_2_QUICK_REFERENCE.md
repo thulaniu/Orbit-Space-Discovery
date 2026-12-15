@@ -1,3 +1,5 @@
+Historical demo credentials below are placeholders; use current DummyJSON sample accounts.
+
 # Milestone 2: Authentication — Quick Reference
 
 ## Status: ✅ COMPLETE
@@ -48,8 +50,8 @@ npm audit                 → ✅ ACCEPTABLE (0 runtime vulnerabilities)
 ## Test Credentials
 
 ```
-Username: emilys
-Password: emilyspass
+Username: [demo username]
+Password: [demo password]
 ```
 
 For manual testing on Android emulator.
@@ -59,7 +61,7 @@ For manual testing on Android emulator.
 ## Manual Testing Checklist
 
 - [ ] Launch app → Login screen appears
-- [ ] Enter `emilys` / `emilyspass` → Login succeeds
+- [ ] Enter `[demo username]` / `[demo password]` → Login succeeds
 - [ ] Navigate to Profile → User name displayed
 - [ ] Logout → Redirected to Login screen
 - [ ] Force-kill app → Reopen → Auto-logged in
@@ -180,7 +182,7 @@ cd android && ./gradlew build
 - **Issue:** Users registered via `/users/add` cannot authenticate with `/auth/login`
 - **Why:** DummyJSON creates simulated users only
 - **Status:** Expected behavior per assignment guidance
-- **Workaround:** Use test user `emilys` / `emilyspass`
+- **Workaround:** Use test user `[demo username]` / `[demo password]`
 
 ### 2. Pre-existing Development Dependencies
 - **Issue:** 25 moderate vulnerabilities in eslint, jest, babel
@@ -259,7 +261,7 @@ Before Milestone 3:
 - [ ] Run TypeScript check: `npx tsc --noEmit` ✅
 - [ ] Run ESLint: `npx eslint src --max-warnings 0` ✅
 - [ ] Run security audit: `npm audit` ✅
-- [ ] Manual test: Login with emilys / emilyspass ✅
+- [ ] Manual test: Login with [demo username] / [demo password] ✅
 - [ ] Manual test: Session restoration after force-kill ✅
 - [ ] Understand architecture decisions ✅
 - [ ] Review code comments and documentation ✅

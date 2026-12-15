@@ -1,3 +1,5 @@
+Historical demo credentials below are placeholders; use current DummyJSON sample accounts.
+
 # Milestone 2: Authentication - Implementation Summary
 
 **Status:** ✅ **COMPLETE**  
@@ -103,9 +105,9 @@ await keychainService.clearCredentials()
 6. Navigate to authenticated app
 
 **Test Users (Quick-Select):**
-- Emily Johnson (emilys / emilypass)
-- Michael Williams (michaelw / michaelwpass)
-- Sophia Brown (sophiab / sophiabpass)
+- Emily Johnson ([demo username] / [demo password])
+- Michael Williams ([demo username] / [demo password])
+- Sophia Brown ([demo username] / [demo password])
 
 ---
 

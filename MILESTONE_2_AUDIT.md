@@ -1,3 +1,5 @@
+Historical demo credentials below are placeholders; use current DummyJSON sample accounts.
+
 # Milestone 2: Authentication Implementation Audit
 
 **Date:** December 10, 2024
@@ -25,7 +27,7 @@
 - ✅ Navigation automatically switches to authenticated flow
 
 **Test Coverage:**
-- ✅ Validates correct credentials (DummyJSON test user: `emilys` / `emilyspass`)
+- ✅ Validates correct credentials (DummyJSON test user: `[demo username]` / `[demo password]`)
 - ✅ Rejects invalid credentials with appropriate error
 - ✅ Rejects empty/invalid form data
 
@@ -363,7 +365,7 @@ All identified issues are **pre-existing** or **non-blocking**:
 2. ⚠️ **DummyJSON simulated users cannot authenticate after registration**
    - **Why:** DummyJSON's `/users/add` creates simulated users that don't work with `/auth/login`
    - **Assignment guidance:** "registration may be simulated as allowed by the assignment" ✅
-   - **Solution:** Use test user `emilys` / `emilyspass` for demos
+   - **Solution:** Use test user `[demo username]` / `[demo password]` for demos
    - **Action:** Already tested and working
 
 ---
@@ -375,8 +377,8 @@ All identified issues are **pre-existing** or **non-blocking**:
 #### Test Case 1: Successful Login
 ```
 1. Open app → Login screen appears
-2. Username: emilys
-3. Password: emilyspass
+2. Username: [demo username]
+3. Password: [demo password]
 4. Tap Login
 5. Expected: User data appears in home screen, profile shows username
 6. Expected: Token stored securely in Android Keystore
@@ -385,8 +387,8 @@ All identified issues are **pre-existing** or **non-blocking**:
 #### Test Case 2: Invalid Login
 ```
 1. Open app → Login screen
-2. Username: emilys
-3. Password: wrongpassword
+2. Username: [demo username]
+3. Password: [test password]
 4. Tap Login
 5. Expected: Error message "Invalid login credentials"
 ```

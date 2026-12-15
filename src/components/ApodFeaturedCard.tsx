@@ -72,7 +72,7 @@ export const ApodFeaturedCard: React.FC<ApodFeaturedCardProps> = ({
             <View style={styles.creditContainer}>
               {item.credit && (
                 <Text style={styles.credit} numberOfLines={1}>
-                  © {item.credit}
+                  © {htmlToText(item.credit)}
                 </Text>
               )}
               <Text style={styles.date}>

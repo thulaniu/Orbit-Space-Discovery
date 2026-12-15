@@ -68,7 +68,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
       // Show success message
       Alert.alert(
         'Registration Successful',
-        `Registration simulated for ${data.firstName} ${data.lastName}. DummyJSON does not save new accounts, so use an existing test account to sign in.`,
+        undefined,
         [
           {
             text: 'Go to Login',
@@ -289,7 +289,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
           {/* Info */}
           <View style={styles.infoContainer}>
             <Text style={styles.infoText}>
-              After registration, return to login with your new credentials.
+              Registration is simulated. Use an existing test account to sign in.
             </Text>
           </View>
         </ScrollView>

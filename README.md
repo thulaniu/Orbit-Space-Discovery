@@ -1,6 +1,58 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Orbit - Discover Beyond Our World
 
-# Getting Started
+Orbit is a React Native CLI application for exploring astronomy imagery and
+spaceflight news. Users can save discoveries and add personal notes and
+photos to their favourites.
+
+## Features
+
+- DummyJSON login and simulated registration, with secure session storage.
+- NASA Astronomy Picture of the Day and Spaceflight News feeds.
+- Search, category filters, pagination and discovery details.
+- Persistent favourites with personal notes and camera or gallery photos.
+- Profile, logout and an offline Orbit AI demonstration.
+
+## Screenshots
+
+Actual Android emulator captures are available in the
+[screenshots directory](screenshots/README.md):
+[Login](screenshots/login.png), [Home](screenshots/home.png),
+[Explore](screenshots/explore.png), [Details](screenshots/details.png),
+[Favourites](screenshots/favourites.png), and
+[Personal Notes & Photos](screenshots/notes-and-photos.png).
+
+## Technology and architecture
+
+Orbit uses TypeScript, React Native CLI, React Navigation, Redux Toolkit,
+RTK Query, React Hook Form, Zod, Keychain/Keystore, AsyncStorage and Jest.
+Feature screens are grouped under `src/features`, shared UI under
+`src/components`, navigation under `src/navigation`, Redux state under
+`src/app`, and API and persistence services under `src/services`.
+
+RTK Query handles the NASA and Spaceflight News APIs; DummyJSON provides the
+login and simulated registration endpoints. Orbit AI uses a local demo service
+with a few prepared astronomy answers. It is not a live AI integration and
+cannot answer arbitrary questions or retrieve current information. From Details,
+the selected discovery's description can be passed to the demo; no messages,
+discovery data or AI provider credentials are sent to a server. Chat history
+is kept in memory only and cleared on logout.
+
+### Technical decisions
+
+The student's decisions:
+
+- "I chose React Native with TypeScript to develop a structured, maintainable
+  mobile application."
+- "Redux Toolkit was used for application state management, while RTK Query
+  handled API requests and caching."
+- "I used `react-native-keychain` for sensitive authentication credentials
+  and AsyncStorage for non-sensitive information such as favourites and
+  preferences."
+
+Photos are copied into app-private storage so saved references can outlive
+the original picker cache.
+
+## Setup and Android
 
 > **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
 
@@ -10,6 +62,38 @@ is included in the app bundle, so do not treat it as a secret.
 APOD requests use NASA's WordPress APOD Basic API, including its legacy date
 codes and paginated date-range results.
 Local `.env` variants are ignored by Git; `.env.example` remains tracked.
+
+Install dependencies with `npm ci`; Node.js 22.11 or newer, a JDK and the
+React Native Android development environment are required. Start an Android
+emulator or connect a device. Start Metro with `npm start`, then run
+`npm run android` in another terminal. If using a non-default Metro port, see
+[HOW_TO_RUN_AND_TEST.md](HOW_TO_RUN_AND_TEST.md).
+
+On Login, **Show Test Users** loads public sample accounts from DummyJSON
+on demand; selecting one fills the form without displaying its password.
+This requires network access. The regular manual login flow is unchanged.
+Saved sessions are checked against DummyJSON on startup, after returning to
+the app and periodically while active. Verification failures caused by
+network or server errors are reported rather than treated as expired tokens.
+
+## Verification
+
+```sh
+npx tsc --noEmit
+npm run lint
+npm test -- --runInBand
+cd android && ./gradlew assembleDebug
+```
+
+Debug builds use the Android debug key. Release builds are not configured for
+signing; a separately managed release key is needed if a signed release is
+later required. See [the final QA report](FINAL_UI_QA_REPORT.md) for known
+limitations and incomplete manual checks.
+
+Native stability is not yet verified: intermittent Android emulator SIGSEGVs
+remain unresolved. See [the investigation](NATIVE_CRASH_INVESTIGATION_REPORT.md)
+and [submission checklist](FINAL_SUBMISSION_CHECKLIST.md) for current evidence
+and outstanding manual checks.
 
 ## Design system
 
@@ -40,7 +124,7 @@ DummyJSON: new users are not persisted and cannot sign in as newly created
 accounts. Use an existing DummyJSON test account to sign in.
 
 To test the assigned personal-notes-and-photos twist, save a discovery, open
-Details, add or edit a note and attach a gallery photo, then restart Orbit and
+Details, add or edit a note and attach a camera or gallery photo, then restart Orbit and
 reopen it from My Universe. Clear an existing note in the editor to remove it.
 Removing a favorite also removes its associated personal content.
 

@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Edit3, ExternalLink, Heart, Image as ImageIcon, Share2 } from 'react-native-feather';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useDispatch, useSelector } from 'react-redux';
 import { theme } from '../../../theme';
 import { Favorite } from '../../../types';
@@ -26,8 +27,9 @@ import { PhotoGallery } from '../../../components/PhotoGallery';
 import { PhotoAttachmentButton } from '../../../components/PhotoAttachmentButton';
 import { RootState } from '../../../app/store';
 import { htmlToText } from '../../../utils/htmlText';
-import { AppStackParamList } from '../../../navigation/types';
+import { AppStackParamList, MainTabParamList } from '../../../navigation/types';
 import { confirmFavoriteRemoval } from '../../../utils/confirmFavoriteRemoval';
+import { setContext } from '../../../app/slices/chatSlice';
 
 type DetailsScreenProps = NativeStackScreenProps<AppStackParamList, 'DetailsScreen'>;
 
@@ -159,6 +161,28 @@ export const DetailsScreen: React.FC<DetailsScreenProps> = ({ route, navigation 
               <Text style={styles.externalButtonText}>Read Original Source</Text>
             </TouchableOpacity>
           )}
+          <TouchableOpacity
+            style={styles.externalButton}
+            accessibilityRole="button"
+            accessibilityLabel="Ask Orbit AI about this"
+            onPress={() => {
+              const parent = navigation.getParent<BottomTabNavigationProp<MainTabParamList>>();
+              if (!parent) {
+                Alert.alert('Unable to open Orbit AI', 'Please open the Chat tab and try again.');
+                return;
+              }
+              dispatch(setContext({
+                title: item.title,
+                summary: description,
+                source: item.source,
+                publishedAt: item.publishedAt,
+                url: item.url,
+              }));
+              parent.navigate('ChatStack');
+            }}
+          >
+            <Text style={styles.externalButtonText}>Ask Orbit AI about this</Text>
+          </TouchableOpacity>
 
           <View style={styles.personalCard}>
             <View style={styles.sectionHeader}>

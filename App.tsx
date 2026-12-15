@@ -4,27 +4,30 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, StatusBar, StyleSheet, View } from 'react-native';
+import { Alert, AppState, StatusBar, StyleSheet, View } from 'react-native';
 import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { store } from './src/app/store';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { useAppDispatch, useAppSelector } from './src/app/hooks';
-import { setAuthFromKeychain } from './src/app/slices/authSlice';
+import { logout, setAuthFromKeychain } from './src/app/slices/authSlice';
 import { setFavorites } from './src/app/slices/favoritesSlice';
 import { asyncStorageService } from './src/services/storage/asyncStorageService';
 import { keychainService } from './src/services/storage/keychainService';
 import { ErrorState, LoadingState } from './src/components/LoadingState';
+import { validateDummyJSONSession } from './src/services/api/authApi';
 
 /**
  * App bootstrapper - Restores auth and favorites on startup
  */
 function AppBootstrapper() {
   const dispatch = useAppDispatch();
+  const auth = useAppSelector((state) => state.auth);
   const favorites = useAppSelector((state) => state.favorites.items);
   const favoritesRef = useRef(favorites);
   favoritesRef.current = favorites;
   const [storageStatus, setStorageStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [sessionStatus, setSessionStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   const restoreFavorites = useCallback(async () => {
     setStorageStatus('loading');
@@ -38,23 +41,73 @@ function AppBootstrapper() {
     }
   }, [dispatch]);
 
-  useEffect(() => {
-    const bootstrapApp = async () => {
-      try {
-        // Restore auth token from Keychain
-        const credentials = await keychainService.getCredentials();
-        if (credentials) {
+  const restoreSession = useCallback(async () => {
+    setSessionStatus('loading');
+    try {
+      const credentials = await keychainService.getCredentials();
+      if (credentials) {
+        const valid = await validateDummyJSONSession(credentials.token, credentials.user.id);
+        if (valid) {
           dispatch(setAuthFromKeychain(credentials));
+        } else {
+          await keychainService.clearCredentials();
+          dispatch(logout());
+          Alert.alert('Session expired', 'Please sign in again.');
         }
-
-      } catch (error) {
-        console.error('[Bootstrap] Failed to restore app state:', error);
       }
-      await restoreFavorites();
-    };
+      setSessionStatus('ready');
+    } catch (error) {
+      console.error('[Bootstrap] Session validation failed:', error);
+      setSessionStatus('error');
+    }
+  }, [dispatch]);
 
-    bootstrapApp();
-  }, [dispatch, restoreFavorites]);
+  useEffect(() => {
+    restoreSession();
+    restoreFavorites();
+  }, [restoreSession, restoreFavorites]);
+
+  useEffect(() => {
+    if (!auth.token || !auth.user) return;
+    const token = auth.token;
+    const userId = auth.user.id;
+    let active = true;
+    let checking = false;
+    let notified = false;
+    const check = async () => {
+      if (checking || AppState.currentState !== 'active') return;
+      checking = true;
+      try {
+        const valid = await validateDummyJSONSession(token, userId);
+        if (!active || store.getState().auth.token !== token) return;
+        if (!valid) {
+          await keychainService.clearCredentials();
+          if (!active || store.getState().auth.token !== token) return;
+          dispatch(logout());
+          Alert.alert('Session expired', 'Please sign in again.');
+        } else {
+          notified = false;
+        }
+      } catch (error) {
+        console.error('[Session] Could not verify session:', error);
+        if (active && !notified) {
+          notified = true;
+          Alert.alert('Session check unavailable', 'Check your connection. Orbit will retry while the app is open.');
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    const timer = setInterval(check, 60000);
+    return () => {
+      active = false;
+      listener.remove();
+      clearInterval(timer);
+    };
+  }, [auth.token, auth.user, dispatch]);
 
   useEffect(() => {
     if (storageStatus !== 'ready') return;
@@ -73,11 +126,13 @@ function AppBootstrapper() {
   return (
     <>
       <StatusBar barStyle="dark-content" />
-      {storageStatus === 'ready' ? <RootNavigator /> : (
+      {storageStatus === 'ready' && sessionStatus === 'ready' ? <RootNavigator /> : (
         <View style={styles.loadingContainer}>
-          {storageStatus === 'loading'
-            ? <LoadingState message="Loading saved discoveries..." />
-            : <ErrorState message="Could not load saved discoveries." onRetry={restoreFavorites} />}
+          {storageStatus === 'error'
+            ? <ErrorState message="Could not load saved discoveries." onRetry={restoreFavorites} />
+            : sessionStatus === 'error'
+              ? <ErrorState message="Could not verify your session. Check your connection." onRetry={restoreSession} />
+              : <LoadingState message="Loading your Orbit session..." />}
         </View>
       )}
     </>

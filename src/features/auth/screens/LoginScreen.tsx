@@ -23,7 +23,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useAppDispatch } from '../../../app/hooks';
 import { loginRequest, loginSuccess, loginFailure } from '../../../app/slices/authSlice';
 import { keychainService } from '../../../services/storage/keychainService';
-import { loginWithDummyJSON } from '../../../services/api/authApi';
+import { DummyJSONTestUser, getDummyJSONTestUsers, loginWithDummyJSON } from '../../../services/api/authApi';
 import { loginSchema, LoginFormData } from '../../../services/api/authValidation';
 import { theme } from '../../../theme';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -35,6 +35,9 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const dispatch = useAppDispatch();
   const [showTestUsers, setShowTestUsers] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [testUsers, setTestUsers] = useState<DummyJSONTestUser[]>([]);
+  const [loadingTestUsers, setLoadingTestUsers] = useState(false);
+  const [testUsersError, setTestUsersError] = useState<string | null>(null);
 
   const {
     control,
@@ -82,8 +85,27 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleTestUserPress = (username: string, password: string) => {
-    // Fill form with test credentials
     reset({ username, password });
+  };
+
+  const loadTestUsers = async () => {
+    setLoadingTestUsers(true);
+    setTestUsersError(null);
+    try {
+      setTestUsers(await getDummyJSONTestUsers());
+    } catch (error) {
+      setTestUsersError(error instanceof Error ? error.message : 'Unable to load DummyJSON test users');
+    } finally {
+      setLoadingTestUsers(false);
+    }
+  };
+
+  const toggleTestUsers = () => {
+    const show = !showTestUsers;
+    setShowTestUsers(show);
+    if (show && testUsers.length === 0 && !loadingTestUsers) {
+      loadTestUsers();
+    }
   };
 
   const handleLoginPress = () => {
@@ -197,7 +219,10 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
           <TouchableOpacity
             style={styles.testUsersToggle}
-            onPress={() => setShowTestUsers(!showTestUsers)}
+            onPress={toggleTestUsers}
+            accessibilityRole="button"
+            accessibilityLabel={showTestUsers ? 'Hide test users' : 'Show test users'}
+            accessibilityState={{ expanded: showTestUsers }}
           >
             <Text style={styles.testUsersToggleText}>
               {showTestUsers ? 'Hide' : 'Show'} Test Users
@@ -206,33 +231,29 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
           {showTestUsers && (
             <View style={styles.testUsersContainer}>
-              <Text style={styles.testUsersTitle}>DummyJSON Test Credentials</Text>
+              <Text style={styles.testUsersTitle}>DummyJSON Test Users</Text>
+              {loadingTestUsers && <ActivityIndicator accessibilityLabel="Loading test users" />}
+              {testUsersError && (
+                <View>
+                  <Text style={styles.errorText}>{testUsersError}</Text>
+                  <TouchableOpacity onPress={loadTestUsers} accessibilityRole="button" accessibilityLabel="Retry loading test users">
+                    <Text style={styles.registerLinkText}>Retry</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
               <View style={styles.testUsersList}>
-                <TouchableOpacity
-                  style={styles.testUserButton}
-                  onPress={() => handleTestUserPress('emilys', 'emilypass')}
-                >
-                  <Text style={styles.testUserName}>Emily Johnson</Text>
-                  <Text style={styles.testUserCredentials}>emilys / emilypass</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.testUserButton}
-                  onPress={() => handleTestUserPress('michaelw', 'michaelwpass')}
-                >
-                  <Text style={styles.testUserName}>Michael Williams</Text>
-                  <Text style={styles.testUserCredentials}>
-                    michaelw / michaelwpass
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.testUserButton}
-                  onPress={() => handleTestUserPress('sophiab', 'sophiabpass')}
-                >
-                  <Text style={styles.testUserName}>Sophia Brown</Text>
-                  <Text style={styles.testUserCredentials}>sophiab / sophiabpass</Text>
-                </TouchableOpacity>
+                {testUsers.map(user => (
+                  <TouchableOpacity
+                    key={user.id}
+                    style={styles.testUserButton}
+                    onPress={() => handleTestUserPress(user.username, user.password)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Use test account ${user.username}`}
+                  >
+                    <Text style={styles.testUserName}>{user.firstName} {user.lastName}</Text>
+                    <Text style={styles.testUserCredentials}>{user.username}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
           )}

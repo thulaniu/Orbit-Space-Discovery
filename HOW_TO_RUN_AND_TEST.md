@@ -180,17 +180,17 @@ You'll see the Login screen on the emulator.
 ### Option A: Register a new account
 1. Tap **"Don't have an account? Register"**
 2. Fill in:
-   - **Username**: test_user_123
+   - **Username**: [test username]
    - **Email**: test@example.com
-   - **Password**: password123
+   - **Password**: [test password]
 3. Tap **"Register"**
 
-Expected: Account created, redirected to login
+Expected: A simulated-registration message; the new account cannot be used to
+sign in because DummyJSON does not persist it.
 
 ### Option B: Login with test credentials
-1. Enter:
-   - **Username**: testuser
-   - **Password**: password123
+1. Select **Show Test Users** and choose a current DummyJSON sample account,
+   or enter valid DummyJSON credentials manually.
 2. Tap **"Login"**
 
 Expected:
@@ -606,8 +606,8 @@ npx react-native run-android        # Terminal 2
 
 **Solution:**
 DummyJSON is a test API - any username/password works. For testing, use:
-- **Username**: testuser
-- **Password**: password123
+- **Username**: [test username]
+- **Password**: [test password]
 
 Or register a new account.
 

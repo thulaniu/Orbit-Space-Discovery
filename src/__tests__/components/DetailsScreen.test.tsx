@@ -31,7 +31,8 @@ const article: DiscoveryItem = {
   summary: '<p>Explore &amp; learn</p>', publishedAt: '2026-12-01',
   imageUrl: 'https://example.org/image.jpg', url: 'https://example.org/article',
 };
-const navigate = { goBack: jest.fn() } as unknown as React.ComponentProps<typeof DetailsScreen>['navigation'];
+const mockNavigate = jest.fn();
+const navigate = { goBack: jest.fn(), getParent: () => ({ navigate: mockNavigate }) } as unknown as React.ComponentProps<typeof DetailsScreen>['navigation'];
 const route = { key: 'details', name: 'DetailsScreen', params: { itemId: article.id, source: article.source } } as React.ComponentProps<typeof DetailsScreen>['route'];
 
 beforeEach(() => {
@@ -48,6 +49,11 @@ it('fetches the requested article by ID and shows readable details', () => {
   const tree = renderer;
   expect(mockNews).toHaveBeenCalledWith(article.id, { skip: false });
   expect(tree.root.findAllByType(Text).some((text) => text.props.children === 'Explore & learn')).toBe(true);
+  act(() => tree.root.findByProps({ accessibilityLabel: 'Ask Orbit AI about this' }).props.onPress());
+  expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
+    type: 'chat/setContext', payload: expect.objectContaining({ title: article.title, summary: 'Explore & learn' }),
+  }));
+  expect(mockNavigate).toHaveBeenCalledWith('ChatStack');
   act(() => tree.root.findByProps({ accessibilityLabel: 'Add to favorites' }).props.onPress());
   expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
     type: 'favorites/addFavorite', payload: expect.objectContaining({ favorite: expect.objectContaining({ id: article.id }) }),

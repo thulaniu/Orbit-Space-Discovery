@@ -1,3 +1,5 @@
+Historical demo credentials below are placeholders; use current DummyJSON sample accounts.
+
 ================================================================================
                  MILESTONE 2: AUTHENTICATION - IMPLEMENTATION COMPLETE
 ================================================================================
@@ -71,9 +73,9 @@ Verify Code Quality:
 
 Username        Password           Name
 ========        ========           ====
-emilys          emilypass          Emily Johnson
-michaelw        michaelwpass       Michael Williams
-sophiab         sophiabpass        Sophia Brown
+[demo username]          [demo password]          Emily Johnson
+[demo username]        [demo password]       Michael Williams
+[demo username]         [demo password]        Sophia Brown
 
 ================================================================================
                               FILES CREATED/MODIFIED

@@ -14,7 +14,7 @@ import {
   Platform,
 } from 'react-native';
 import { Camera, Image as ImageIcon } from 'react-native-feather';
-import { launchImageLibrary, ImageLibraryOptions } from 'react-native-image-picker';
+import { launchCamera, launchImageLibrary, ImageLibraryOptions } from 'react-native-image-picker';
 import { theme } from '../theme';
 import { savePhoto } from '../services/storage/photoStorage';
 
@@ -33,7 +33,7 @@ export const PhotoAttachmentButton: React.FC<PhotoAttachmentButtonProps> = ({
 }) => {
   const [loading, setLoading] = useState(false);
 
-  const handlePickPhoto = async () => {
+  const handlePickPhoto = async (source: 'camera' | 'gallery') => {
     try {
       setLoading(true);
       const options: ImageLibraryOptions = {
@@ -44,17 +44,22 @@ export const PhotoAttachmentButton: React.FC<PhotoAttachmentButtonProps> = ({
         includeBase64: false,
       };
 
-      const response = await launchImageLibrary(options);
+      const response = source === 'camera'
+        ? await launchCamera(options)
+        : await launchImageLibrary(options);
       if (response.didCancel) return;
       let asset = response.assets?.[0];
       if (response.errorCode) {
         const picker: { open: () => Promise<{ uri: string; type?: string } | null> } | undefined = NativeModules.OrbitPhotoPicker;
-        if (Platform.OS === 'android' && response.errorMessage?.includes('No Activity found to handle Intent') && picker) {
+        if (source === 'gallery' && Platform.OS === 'android' && response.errorMessage?.includes('No Activity found to handle Intent') && picker) {
           const selected = await picker.open();
           if (!selected) return;
           asset = selected;
         } else {
-          Alert.alert('Error', response.errorMessage || 'Failed to pick photo');
+          const message = response.errorCode === 'permission'
+            ? 'Camera or photo access was denied. Check your device settings and try again.'
+            : response.errorMessage || 'Failed to open the photo source.';
+          Alert.alert('Error', message);
           return;
         }
       }
@@ -71,11 +76,19 @@ export const PhotoAttachmentButton: React.FC<PhotoAttachmentButtonProps> = ({
     }
   };
 
+  const choosePhotoSource = () => {
+    Alert.alert('Add Photo', 'Choose a photo source.', [
+      { text: 'Take Photo', onPress: () => handlePickPhoto('camera') },
+      { text: 'Choose from Gallery', onPress: () => handlePickPhoto('gallery') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
   if (compact) {
     return (
       <TouchableOpacity
         style={[styles.compactButton, disabled && styles.disabled]}
-        onPress={handlePickPhoto}
+        onPress={choosePhotoSource}
         disabled={disabled || loading}
         accessibilityRole="button"
         accessibilityLabel="Add photo"
@@ -92,7 +105,7 @@ export const PhotoAttachmentButton: React.FC<PhotoAttachmentButtonProps> = ({
   return (
     <TouchableOpacity
       style={[styles.button, dark && styles.darkButton, disabled && styles.disabled]}
-      onPress={handlePickPhoto}
+      onPress={choosePhotoSource}
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel="Add photo"

@@ -1,0 +1,207 @@
+{
+  "planHash": "a3e4a6e8b3802734905173cdd270fbd1a1c2e45dcf7d3911127cd922235adef3",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-13T06:06:04.6800739Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "typescript-no-emit",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "",
+        "durationMs": 4099
+      },
+      {
+        "name": "eslint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E Orbit@0.0.1 lint\n\u003E eslint .\n\n",
+        "durationMs": 3409
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E Orbit@0.0.1 test\n\u003E jest --runInBand\n\nPASS src/__tests__/components/SessionBootstrap.test.tsx\nPASS __tests__/App.test.tsx\nPASS src/__tests__/components/ExploreScreen.test.tsx\nPASS src/__tests__/components/PersonalDetails.test.tsx\nPASS src/__tests__/components/LoginScreen.test.tsx\nPASS src/__tests__/components/FavoritesProfile.test.tsx\nPASS src/__tests__/components/DetailsScreen.test.tsx\nPASS __tests__/auth.test.ts\n  \u25CF Console\n\n    console.log\n      [Keychain] Credentials saved securely\n\n      at Object.saveCredentials (src/services/storage/keychainService.ts:27:15)\n\n    console.log\n      [Keychain] Credentials retrieved from secure storage\n\n      at Object.getCredentials (src/services/storage/keychainService.ts:49:17)\n\n    console.log\n      [Keychain] Credentials cleared from secure storage\n\n      at Object.clearCredentials (src/services/storage/keychainService.ts:70:15)\n\n    console.log\n      [Keychain] No credentials found\n\n      at Object.getCredentials (src/services/storage/keychainService.ts:53:15)\n\n    console.log\n      [Keychain] Credentials saved securely\n\n      at Object.saveCredentials (src/services/storage/keychainService.ts:27:15)\n\n    console.log\n      [Keychain] Credentials cleared from secure storage\n\n      at Object.clearCredentials (src/services/storage/keychainService.ts:70:15)\n\nPASS src/__tests__/components/HomeScreen.test.tsx\nPASS src/__tests__/components/ChatScreen.test.tsx\nPASS __tests__/api/spaceflightNewsApi.test.ts\nPASS src/__tests__/components/DiscoveryCard.test.tsx\nPASS __tests__/api/nasaApi.test.ts\nPASS src/__tests__/components/LoadingState.test.tsx\nPASS src/__tests__/api/nasaApi.test.ts\nPASS src/__tests__/components/ApodFeaturedCard.test.tsx\nPASS src/__tests__/redux/favoritesSlice.test.ts\nPASS src/__tests__/features/photos.test.ts\nPASS src/__tests__/features/notes.test.ts\nPASS src/__tests__/features/favoritesStorage.test.ts\nPASS src/__tests__/features/confirmFavoriteRemoval.test.ts\nPASS src/__tests__/features/chatDemo.test.ts\nPASS src/__tests__/features/photoStorage.test.ts\n\nTest Suites: 23 passed, 23 total\nTests:       139 passed, 139 total\nSnapshots:   0 total\nTime:        3.806 s, estimated 4 s\nRan all test suites.\n",
+        "durationMs": 4812,
+        "testResults": {
+          "testFramework": "jest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 139,
+          "testsPassed": 139,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "jest-exit-code",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E Orbit@0.0.1 test\n\u003E jest --runInBand\n\nPASS src/__tests__/components/SessionBootstrap.test.tsx\nPASS __tests__/App.test.tsx\nPASS src/__tests__/components/ExploreScreen.test.tsx\nPASS src/__tests__/components/PersonalDetails.test.tsx\nPASS src/__tests__/components/LoginScreen.test.tsx\nPASS src/__tests__/components/FavoritesProfile.test.tsx\nPASS __tests__/api/spaceflightNewsApi.test.ts\nPASS __tests__/auth.test.ts\n  \u25CF Console\n\n    console.log\n      [Keychain] Credentials saved securely\n\n      at Object.saveCredentials (src/services/storage/keychainService.ts:27:15)\n\n    console.log\n      [Keychain] Credentials retrieved from secure storage\n\n      at Object.getCredentials (src/services/storage/keychainService.ts:49:17)\n\n    console.log\n      [Keychain] Credentials cleared from secure storage\n\n      at Object.clearCredentials (src/services/storage/keychainService.ts:70:15)\n\n    console.log\n      [Keychain] No credentials found\n\n      at Object.getCredentials (src/services/storage/keychainService.ts:53:15)\n\n    console.log\n      [Keychain] Credentials saved securely\n\n      at Object.saveCredentials (src/services/storage/keychainService.ts:27:15)\n\n    console.log\n      [Keychain] Credentials cleared from secure storage\n\n      at Object.clearCredentials (src/services/storage/keychainService.ts:70:15)\n\nPASS src/__tests__/components/ChatScreen.test.tsx\nPASS src/__tests__/components/DetailsScreen.test.tsx\nPASS src/__tests__/components/HomeScreen.test.tsx\nPASS src/__tests__/components/DiscoveryCard.test.tsx\nPASS src/__tests__/api/nasaApi.test.ts\nPASS src/__tests__/components/LoadingState.test.tsx\nPASS src/__tests__/components/ApodFeaturedCard.test.tsx\nPASS src/__tests__/features/photos.test.ts\nPASS src/__tests__/redux/favoritesSlice.test.ts\nPASS __tests__/api/nasaApi.test.ts\nPASS src/__tests__/features/notes.test.ts\nPASS src/__tests__/features/favoritesStorage.test.ts\nPASS src/__tests__/features/confirmFavoriteRemoval.test.ts\nPASS src/__tests__/features/photoStorage.test.ts\nPASS src/__tests__/features/chatDemo.test.ts\n\nTest Suites: 23 passed, 23 total\nTests:       139 passed, 139 total\nSnapshots:   0 total\nTime:        3.699 s, estimated 4 s\nRan all test suites.\n",
+        "durationMs": 4661
+      },
+      {
+        "name": "android-debug-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\u003E Task :gradle-plugin:settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED\n\u003E Task :gradle-plugin:shared:checkKotlinGradlePluginConfigurationErrors SKIPPED\n\u003E Task :gradle-plugin:shared:compileKotlin UP-TO-DATE\n\u003E Task :gradle-plugin:shared:compileJava NO-SOURCE\n\u003E Task :gradle-plugin:shared:processResources NO-SOURCE\n\u003E Task :gradle-plugin:shared:classes UP-TO-DATE\n\u003E Task :gradle-plugin:shared:jar UP-TO-DATE\n\u003E Task :gradle-plugin:settings-plugin:compileKotlin UP-TO-DATE\n\u003E Task :gradle-plugin:settings-plugin:compileJava NO-SOURCE\n\u003E Task :gradle-plugin:settings-plugin:pluginDescriptors UP-TO-DATE\n\u003E Task :gradle-plugin:settings-plugin:processResources UP-TO-DATE\n\u003E Task :gradle-plugin:settings-plugin:classes UP-TO-DATE\n\u003E Task :gradle-plugin:settings-plugin:jar UP-TO-DATE\n\u003E Task :gradle-plugin:react-native-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED\n\u003E Task :gradle-plugin:react-native-gradle-plugin:compileKotlin UP-TO-DATE\n\u003E Task :gradle-plugin:react-native-gradle-plugin:compileJava NO-SOURCE\n\u003E Task :gradle-plugin:react-native-gradle-plugin:pluginDescriptors UP-TO-DATE\n\u003E Task :gradle-plugin:react-native-gradle-plugin:processResources UP-TO-DATE\n\u003E Task :gradle-plugin:react-native-gradle-plugin:classes UP-TO-DATE\n\u003E Task :gradle-plugin:react-native-gradle-plugin:jar UP-TO-DATE\n\n\u003E Configure project :app\nWARNING: The option setting \u0027android.builtInKotlin=false\u0027 is deprecated.\nThe current default is \u0027true\u0027.\nIt will be removed in version 10.0 of the Android Gradle plugin.\nWARNING: The option setting \u0027android.newDsl=false\u0027 is deprecated.\nThe current default is \u0027true\u0027.\nIt will be removed in version 10.0 of the Android Gradle plugin.\nWARNING: API \u0027applicationVariants\u0027 is obsolete and has been replaced with \u0027AndroidComponentsExtension\u0027.\nIt will be removed in version 10.0 of the Android Gradle plugin.\nThe legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding \n    android.newDsl=false\nto this project\u0027s gradle.properties file.\nFor more information, see http://developer.android.com/build/r/new-dsl.\n\nTo determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.\nWARNING: API \u0027testVariants\u0027 is obsolete and has been replaced with \u0027AndroidComponentsExtension\u0027.\nIt will be removed in version 10.0 of the Android Gradle plugin.\nThe legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding \n    android.newDsl=false\nto this project\u0027s gradle.properties file.\nFor more information, see http://developer.android.com/build/r/new-dsl.\n\nTo determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.\nWARNING: API \u0027unitTestVariants\u0027 is obsolete and has been replaced with \u0027AndroidComponentsExtension\u0027.\nIt will be removed in version 10.0 of the Android Gradle plugin.\nThe legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding \n    android.newDsl=false\nto this project\u0027s gradle.properties file.\nFor more information, see http://developer.android.com/build/r/new-dsl.\n\nTo determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.\n\n\u003E Configure project :react-native-async-storage_async-storage\nWARNING: API \u0027libraryVariants\u0027 is obsolete and has been replaced with \u0027AndroidComponentsExtension\u0027.\nIt will be removed in version 10.0 of the Android Gradle plugin.\nThe legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding \n    android.newDsl=false\nto this project\u0027s gradle.properties file.\nFor more information, see http://developer.android.com/build/r/new-dsl.\n\nTo determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.\nksp-2.2.0-2.0.2 is too old for kotlin-2.2.10. Please upgrade ksp or downgrade kotlin-gradle-plugin to 2.2.0.\nksp-2.2.0-2.0.2 is too old for kotlin-2.2.10. Please upgrade ksp or downgrade kotlin-gradle-plugin to 2.2.0.\nksp-2.2.0-2.0.2 is too\n\u2026[truncated]",
+        "durationMs": 4139
+      }
+    ],
+    "executions": [
+      {
+        "source": "typescript-no-emit",
+        "resolvedExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/npx",
+        "args": [
+          "tsc",
+          "--noEmit"
+        ],
+        "cwd": "/home/thulani/Orbit/Orbit",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": null,
+        "nodeVersion": null,
+        "packageManager": null,
+        "packageManagerExecutable": null,
+        "packageManagerVersion": null,
+        "cleanup": {
+          "RootProcessId": 2106080,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "eslint",
+        "resolvedExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/npm",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "/home/thulani/Orbit/Orbit",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/node",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/npm",
+        "packageManagerVersion": "10.9.2",
+        "cleanup": {
+          "RootProcessId": 2106178,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/npm",
+        "args": [
+          "test",
+          "--",
+          "--runInBand"
+        ],
+        "cwd": "/home/thulani/Orbit/Orbit",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/node",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/npm",
+        "packageManagerVersion": "10.9.2",
+        "cleanup": {
+          "RootProcessId": 2106273,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "jest-exit-code",
+        "resolvedExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/npm",
+        "args": [
+          "test",
+          "--",
+          "--runInBand"
+        ],
+        "cwd": "/home/thulani/Orbit/Orbit",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/node",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "/home/thulani/.nvm/versions/node/v22.14.0/bin/npm",
+        "packageManagerVersion": "10.9.2",
+        "cleanup": {
+          "RootProcessId": 2106395,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "android-debug-build",
+        "resolvedExecutable": "/home/thulani/Orbit/Orbit/android/gradlew",
+        "args": [
+          "assembleDebug"
+        ],
+        "cwd": "/home/thulani/Orbit/Orbit/android",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux",
+        "nodeExecutable": null,
+        "nodeVersion": null,
+        "packageManager": null,
+        "packageManagerExecutable": null,
+        "packageManagerVersion": null,
+        "cleanup": {
+          "RootProcessId": 2106533,
+          "Completed": true,
+          "ProcessesObserved": 1,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

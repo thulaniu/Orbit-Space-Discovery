@@ -4,7 +4,7 @@
  */
 
 import { loginSchema, registerSchema } from '../src/services/api/authValidation';
-import { loginWithDummyJSON, registerWithDummyJSON } from '../src/services/api/authApi';
+import { getDummyJSONTestUsers, loginWithDummyJSON, registerWithDummyJSON, validateDummyJSONSession } from '../src/services/api/authApi';
 import { keychainService } from '../src/services/storage/keychainService';
 
 // Mock react-native-keychain
@@ -176,6 +176,51 @@ describe('Authentication Tests', () => {
       );
     });
 
+    describe('DummyJSON session validation', () => {
+      afterEach(() => jest.restoreAllMocks());
+
+      test('accepts the matching user and rejects expired or mismatched sessions', async () => {
+        const request = jest.spyOn(globalThis, 'fetch');
+        request.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 7 }) } as Response);
+        await expect(validateDummyJSONSession('test-token', 7)).resolves.toBe(true);
+        expect(request).toHaveBeenCalledWith('https://dummyjson.com/auth/me', expect.objectContaining({
+          headers: { Authorization: 'Bearer test-token' },
+        }));
+        request.mockResolvedValueOnce({ ok: false, status: 401 } as Response);
+        await expect(validateDummyJSONSession('test-token', 7)).resolves.toBe(false);
+        request.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 8 }) } as Response);
+        await expect(validateDummyJSONSession('test-token', 7)).resolves.toBe(false);
+      });
+
+      test('reports server failure rather than treating it as an expired session', async () => {
+        jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 503 } as Response);
+        await expect(validateDummyJSONSession('test-token', 7)).rejects.toThrow('Unable to verify');
+      });
+    });
+
+    describe('DummyJSON API - Test users', () => {
+      afterEach(() => jest.restoreAllMocks());
+
+      test('loads current sample accounts', async () => {
+        const users = [{ id: 1, username: 'testuser', password: 'test-password',
+          firstName: 'Test', lastName: 'User' }];
+        jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+          ok: true, json: async () => ({ users }),
+        } as Response);
+        await expect(getDummyJSONTestUsers()).resolves.toEqual(users);
+      });
+
+      test('rejects failed or invalid sample responses', async () => {
+        const fetchMock = jest.spyOn(globalThis, 'fetch');
+        fetchMock.mockResolvedValueOnce({ ok: false } as Response);
+        await expect(getDummyJSONTestUsers()).rejects.toThrow('Unable to load');
+        fetchMock.mockResolvedValueOnce({
+          ok: true, json: async () => ({ users: [{ id: 1 }] }),
+        } as Response);
+        await expect(getDummyJSONTestUsers()).rejects.toThrow('Invalid');
+      });
+    });
+
     test('should reject login with invalid credentials', async () => {
       jest.spyOn(globalThis, 'fetch').mockResolvedValue({
         ok: false, json: async () => ({ message: 'Invalid credentials' }),
@@ -192,41 +237,32 @@ describe('Authentication Tests', () => {
   });
 
   describe('DummyJSON API - Registration', () => {
-    test('should register with valid data', async () => {
-      try {
-        const response = await registerWithDummyJSON({
-          username: 'testuser123',
-          email: 'testuser@example.com',
-          firstName: 'Test',
-          lastName: 'User',
-          password: 'Password123',
-        });
+    afterEach(() => jest.restoreAllMocks());
 
-        // Verify response has expected fields
-        expect(response).toHaveProperty('id');
-        expect(response.username).toBe('testuser123');
-        expect(response.firstName).toBe('Test');
-        expect(response.lastName).toBe('User');
-      } catch (error) {
-        // Network errors in test environment are acceptable
-        expect(error).toBeInstanceOf(Error);
-      }
+    test('should register with valid data', async () => {
+      const payload = {
+        username: 'testuser123', email: 'testuser@example.com',
+        firstName: 'Test', lastName: 'User', password: 'Password123',
+      };
+      const result = { id: 101, ...payload };
+      const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true, json: async () => result,
+      } as Response);
+      await expect(registerWithDummyJSON(payload)).resolves.toEqual(result);
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://dummyjson.com/users/add',
+        expect.objectContaining({ method: 'POST', body: JSON.stringify(payload) }),
+      );
     });
 
-    test('should reject registration with invalid email', async () => {
-      try {
-        await registerWithDummyJSON({
-          username: 'testuser',
-          email: 'invalid-email',
-          firstName: 'Test',
-          lastName: 'User',
-          password: 'Password123',
-        });
-        // If validation works, this should not succeed
-      } catch (error) {
-        // Expected: validation or API error
-        expect(error).toBeInstanceOf(Error);
-      }
+    test('reports an error returned by the registration API', async () => {
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: false, json: async () => ({ message: 'Registration rejected' }),
+      } as Response);
+      await expect(registerWithDummyJSON({
+        username: 'testuser', email: 'test@example.com',
+        firstName: 'Test', lastName: 'User', password: 'Password123',
+      })).rejects.toThrow('Registration rejected');
     });
   });
 
@@ -338,8 +374,8 @@ describe('Authentication Tests', () => {
 
       // Step 1: Validate credentials
       const credentials = {
-        username: 'emilys',
-        password: 'emilypass',
+        username: 'testuser',
+        password: 'fixture-password',
       };
 
       const validationResult = await loginSchema.safeParseAsync(credentials);
@@ -349,10 +385,10 @@ describe('Authentication Tests', () => {
       // Step 3: Save to Keychain
       const mockAuthResponse = {
         id: 1,
-        username: 'emilys',
-        email: 'emily.johnson@x.dummyjson.com',
-        firstName: 'Emily',
-        lastName: 'Johnson',
+        username: 'testuser',
+        email: 'test@example.org',
+        firstName: 'Test',
+        lastName: 'User',
         token: 'mock-token-from-dummyjson',
       };
 

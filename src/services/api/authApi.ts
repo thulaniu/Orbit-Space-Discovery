@@ -5,6 +5,26 @@
 
 const DUMMYJSON_API = 'https://dummyjson.com';
 
+export async function validateDummyJSONSession(token: string, userId: number): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(`${DUMMYJSON_API}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    });
+    if (response.status === 401 || response.status === 403) return false;
+    if (!response.ok) throw new Error('Unable to verify the session with DummyJSON.');
+    const data: unknown = await response.json();
+    if (!data || typeof data !== 'object' || !('id' in data) || typeof data.id !== 'number') {
+      throw new Error('Invalid session validation response.');
+    }
+    return data.id === userId;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 /**
  * DummyJSON Login Response
  * @see https://dummyjson.com/docs/users
@@ -51,9 +71,6 @@ export interface DummyJSONAddUserResponse {
  * @returns Login response with an access token
  * @throws Error if login fails
  *
- * @example
- * const response = await loginWithDummyJSON('emilys', 'emilypass');
- * // response.accessToken is the auth token
  */
 export async function loginWithDummyJSON(
   username: string,
@@ -124,12 +141,36 @@ export async function registerWithDummyJSON(
   }
 }
 
-/**
- * Get sample DummyJSON test users (for development)
- * @see https://dummyjson.com/docs/users
- */
-export const DUMMYJSON_TEST_USERS = [
-  { username: 'emilys', password: 'emilypass', firstName: 'Emily', lastName: 'Johnson' },
-  { username: 'michaelw', password: 'michaelwpass', firstName: 'Michael', lastName: 'Williams' },
-  { username: 'sophiab', password: 'sophiabpass', firstName: 'Sophia', lastName: 'Brown' },
-];
+export interface DummyJSONTestUser {
+  id: number;
+  username: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+}
+
+function isTestUser(value: unknown): value is DummyJSONTestUser {
+  if (!value || typeof value !== 'object') return false;
+  const user = value as Record<string, unknown>;
+  return typeof user.id === 'number' &&
+    typeof user.username === 'string' && user.username.length > 0 &&
+    typeof user.password === 'string' && user.password.length > 0 &&
+    typeof user.firstName === 'string' && user.firstName.length > 0 &&
+    typeof user.lastName === 'string' && user.lastName.length > 0;
+}
+
+export async function getDummyJSONTestUsers(): Promise<DummyJSONTestUser[]> {
+  const response = await fetch(
+    `${DUMMYJSON_API}/users?limit=3&select=username,password,firstName,lastName`,
+  );
+  if (!response.ok) throw new Error('Unable to load DummyJSON test users');
+  const data: unknown = await response.json();
+  if (!data || typeof data !== 'object' || !('users' in data) || !Array.isArray(data.users)) {
+    throw new Error('Invalid DummyJSON test user response');
+  }
+  const users: unknown[] = data.users;
+  if (!users.length || !users.every(isTestUser)) {
+    throw new Error('Invalid DummyJSON test user response');
+  }
+  return users;
+}

@@ -1,3 +1,5 @@
+Historical demo credentials below are placeholders; use current DummyJSON sample accounts.
+
 # Orbit Manual Testing Script
 
 **Platform**: Android (Pixel_7 Emulator)
@@ -16,20 +18,21 @@
 ### Journey 1: Registration ✅
 **Steps**:
 1. Tap "Don't have account? Register" link
-2. Enter: username="TestUser", email="test@example.com", password="Test@123"
+2. Enter: username="[test username]", email="test@example.com", password="[test password]"
 3. Tap "Register"
 4. Verify success message
 5. Verify redirect to Login screen
-6. Try login with new credentials
+6. Note that the simulated account cannot be used to log in
 
-**Expected**: User account created, can proceed to Login
+**Expected**: Simulated registration is explained; proceed to Login with an
+existing DummyJSON sample account.
 
 ---
 
 ### Journey 2: Login with Valid Credentials ✅
 **Steps**:
-1. Enter username: "emilys" (from DummyJSON sample)
-2. Enter password: "emily@example.com"
+1. Select a current DummyJSON sample account using **Show Test Users**, or
+   manually enter a valid sample account.
 3. Tap "Login"
 4. Verify loading state appears briefly
 5. Verify redirect to Home screen

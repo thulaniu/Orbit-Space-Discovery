@@ -4,11 +4,13 @@
 
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { ChatState, ChatMessage } from '../../types';
+import { logout } from './authSlice';
 
 const initialState: ChatState = {
   messages: [],
   isLoading: false,
   error: null,
+  context: null,
 };
 
 const chatSlice = createSlice({
@@ -35,9 +37,15 @@ const chatSlice = createSlice({
       state.messages = [];
       state.error = null;
     },
+    setContext: (state, action: PayloadAction<ChatState['context']>) => {
+      state.context = action.payload;
+    },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(logout, () => initialState);
   },
 });
 
-export const { addMessage, setLoading, setError, clearMessages } = chatSlice.actions;
+export const { addMessage, setLoading, setError, clearMessages, setContext } = chatSlice.actions;
 
 export default chatSlice.reducer;

@@ -51,6 +51,7 @@ export interface ChatState {
   messages: ChatMessage[];
   isLoading: boolean;
   error: string | null;
+  context: Pick<DiscoveryItem, 'title' | 'summary' | 'source' | 'publishedAt' | 'url'> | null;
 }
 
 export interface PreferencesState {

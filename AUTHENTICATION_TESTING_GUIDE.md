@@ -1,3 +1,5 @@
+Historical demo credentials below are placeholders; use current DummyJSON sample accounts.
+
 # Authentication Testing Guide - Milestone 2
 
 This guide explains how to test the Orbit authentication feature on Android emulator and in development.
@@ -196,22 +198,17 @@ This will:
 
 **Steps:**
 1. App launches with Login screen
-2. Tap **Show Test Users** to expand test credentials
-3. Tap **Emily Johnson** to auto-fill credentials
+2. Tap **Show Test Users** to load the public DummyJSON sample accounts
+3. Tap a sample account to auto-fill credentials
 4. Verify fields show:
-   - Username: `emilys`
+   - Username: `[demo username]`
    - Password: `••••••••••`
 5. Tap **Sign In** button
 6. Wait for loading indicator
 
 **Expected Result:**
 - Loading spinner appears briefly
-- Navigate to Profile screen (authenticated)
-- Profile screen shows user info:
-  - Name: Emily Johnson
-  - Email: emily.johnson@x.dummyjson.com
-  - ID: 1
-- Logout button is visible at the bottom
+- Navigate to Home (authenticated); Profile shows the selected user's details.
 
 **What's being tested:**
 - Form validation passes
@@ -225,8 +222,8 @@ This will:
 ### Test Scenario 2: Login with Invalid Credentials
 
 **Steps:**
-1. Enter username: `invaliduser`
-2. Enter password: `wrongpass`
+1. Enter username: `[test username]`
+2. Enter password: `[test password]`
 3. Tap **Sign In**
 
 **Expected Result:**
@@ -273,8 +270,8 @@ This will:
 ### Test Scenario 4: Password Requirements
 
 **Steps:**
-1. Enter username: `testuser`
-2. Enter password: `Pass1` (only 5 characters)
+1. Enter username: `[test username]`
+2. Enter any 5-character test password
 3. Tap **Sign In**
 
 **Expected Result:**
@@ -291,20 +288,20 @@ This will:
 
 **Steps:**
 1. On Login screen, tap **Create Account** (if button visible)
-2. Or navigate via **Registation** tab
-3. Fill registration form:
+2. Fill registration form:
    - First Name: `John`
    - Last Name: `Doe`
    - Email: `john.doe@example.com`
-   - Username: `johndoe`
-   - Password: `Password123`
-   - Confirm Password: `Password123`
-4. Tap **Create Account**
+   - Username: `[test username]`
+   - Password: `[test password]`
+   - Confirm Password: `[test password]`
+3. Tap **Create Account**
 
 **Expected Result:**
 - Loading spinner appears
 - Success alert: "Registration Successful"
-- Alert message shows: "Account created for John Doe. Please log in with your credentials."
+- The alert explains that DummyJSON registration is simulated and does not
+  create a persistent login.
 - Tap **Go to Login** button
 - Navigate back to Login screen
 - Username field is cleared
@@ -321,8 +318,8 @@ This will:
 
 **Steps:**
 1. Try to register with mismatched passwords:
-   - Password: `Password123`
-   - Confirm Password: `Password124`
+   - Password: `[test password]`
+   - Confirm Password: a different test password
 2. Blur the field (tap elsewhere)
 
 **Expected Result:**
@@ -390,9 +387,9 @@ The following test accounts are available on DummyJSON:
 
 | Name | Username | Password | Email |
 |------|----------|----------|-------|
-| Emily Johnson | `emilys` | `emilypass` | emily.johnson@x.dummyjson.com |
-| Michael Williams | `michaelw` | `michaelwpass` | michael.williams@x.dummyjson.com |
-| Sophia Brown | `sophiab` | `sophiabpass` | sophia.brown@x.dummyjson.com |
+| Emily Johnson | `[demo username]` | `[demo password]` | emily.johnson@x.dummyjson.com |
+| Michael Williams | `[demo username]` | `[demo password]` | michael.williams@x.dummyjson.com |
+| Sophia Brown | `[demo username]` | `[demo password]` | sophia.brown@x.dummyjson.com |
 
 **Note:** The DummyJSON `/users/add` endpoint doesn't authenticate, so after registration you must log in with the same credentials you just created.
 
